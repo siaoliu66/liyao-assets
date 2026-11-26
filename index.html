@@ -633,6 +633,15 @@ function categoryLabel(id){
   if(c.parentId){ const p = byId(db.categories,c.parentId); return p? `${p.name} / ${c.name}` : c.name; }
   return c.name;
 }
+/** 人員的「公司＋部門」清單（可多筆，每家公司各自對應一個部門）。
+ *  舊資料只有 companyId / departmentId、沒有 affiliations 時，自動視為只有一筆，資料庫不需要先轉換。 */
+function personAffiliations(p){
+  if(!p) return [];
+  if(Array.isArray(p.affiliations) && p.affiliations.length){
+    return p.affiliations.map(x=>({ companyId:x.companyId||'', departmentId:x.departmentId||'' }));
+  }
+  return p.companyId ? [{ companyId:p.companyId, departmentId:p.departmentId||'' }] : [];
+}
 function deptsOfCompany(companyId){ return db.departments.filter(d=>d.companyId===companyId); }
 
 /** Combines a category's own code with its parent's code into the middle segment of
@@ -691,7 +700,7 @@ const state = {
   detailMode: 'view',        // view | edit | new
   detailAssetId: null,
   filtersOpen: false,
-  filters: { q:'', category:'', status:'', custodian:'', project:'', location:'' },
+  filters: { q:'', category:'', brand:'', model:'', status:'', custodian:'', project:'', location:'' },
   checked: new Set(),
   assetTab: 'basic',         // basic | spec | purchase | owner | barcode
   categoryParentId: null,    // current drill-down level in 資產分類管理
@@ -728,8 +737,8 @@ function renderPaginationControls(total, totalPages){
       </div>
     </div>`;
 }
-function setPage(p){ state.page = p; rerenderContent(); }
-function setPageSize(v){ state.pageSize = parseInt(v,10)||10; state.page = 1; rerenderContent(); }
+function setPage(p){ state.page = p; rerenderView(); }
+function setPageSize(v){ state.pageSize = parseInt(v,10)||10; state.page = 1; rerenderView(); }
 
 /* =========================================================================
    RENDER: SHELL
@@ -791,8 +800,8 @@ function renderSidebar(){
       </div>
     </div>
     <div class="sidebar-foot">
-      <div class="avatar">AD</div>
-      <div class="who"><div class="n">admin</div><div class="r">系統管理員</div></div>
+      <div class="avatar">吳</div>
+      <div class="who"><div class="n">吳芳誼</div><div class="r">系統管理員</div></div>
       <button class="icon-btn" style="margin-left:auto;color:#8AA0C7;" onclick="logout()" title="登出">${ICONS.x}</button>
     </div>
   </div>`;
@@ -880,24 +889,73 @@ function sortedCategories(){
   });
 }
 
+/** 搜尋用：全形轉半形、轉小寫、去頭尾空白（讓「ＡＢＣ」「abc」「 ABC 」都能互相比對）。 */
+function normalizeSearchText(v){
+  return (v??'').toString()
+    .replace(/[\uFF01-\uFF5E]/g, ch=>String.fromCharCode(ch.charCodeAt(0)-0xFEE0))
+    .replace(/\u3000/g,' ')
+    .toLowerCase().trim();
+}
+/** 搜尋框比對的欄位：名稱、編號、型號、序號、分類、保管人、專案、地點（品牌另有獨立篩選，不在這裡搜）。 */
+function assetSearchHaystack(a){
+  return normalizeSearchText([
+    a.name, a.code, a.model, a.serial, categoryLabel(a.categoryId),
+    personName(a.custodianId), projectName(a.projectId), locationName(a.locationId),
+  ].join(' '));
+}
+/** Same ordering as the asset list: grouped by category hierarchy, stable within a category. */
+function sortAssets(list){
+  return list.slice().sort((a,b)=>{
+    const ka = categorySortKey(a.categoryId), kb = categorySortKey(b.categoryId);
+    return ka[0]!==kb[0] ? ka[0]-kb[0] : ka[1]-kb[1];
+  });
+}
+/** 目前資產中出現過的品牌（去頭尾空白、不分大小寫去重、依中文排序），給品牌下拉選單用。 */
+function distinctFieldOptions(assets, field){
+  // 同一寫法的不同大小寫（Dell / dell / DELL）只留一個：取出現最多次的寫法，次數一樣就優先取有大寫的
+  const groups = new Map();
+  assets.forEach(a=>{
+    const b = (a[field]||'').toString().trim();
+    if(!b) return;
+    const key = b.toLowerCase();
+    if(!groups.has(key)) groups.set(key, new Map());
+    const g = groups.get(key); g.set(b, (g.get(b)||0)+1);
+  });
+  const out = [];
+  groups.forEach(g=>{
+    const best = [...g.entries()].sort((x,y)=> y[1]-x[1] || (/[A-Z]/.test(y[0])-/[A-Z]/.test(x[0])))[0][0];
+    out.push(best);
+  });
+  return out.sort((x,y)=>x.localeCompare(y,'zh-Hant'));
+}
+function brandOptions(){ return distinctFieldOptions(db.assets, 'brand'); }
+/** 型號下拉：已選品牌時，只列出該品牌底下的型號。 */
+function modelOptions(){
+  const bk = (state.filters.brand||'').trim().toLowerCase();
+  const pool = bk ? db.assets.filter(a=>(a.brand||'').toString().trim().toLowerCase()===bk) : db.assets;
+  return distinctFieldOptions(pool, 'model');
+}
 function filteredAssets(){
   const f = state.filters;
+  const tokens = normalizeSearchText(f.q).split(/\s+/).filter(Boolean);
+  const brandKey = (f.brand||'').trim().toLowerCase();
+  const modelKey = (f.model||'').trim().toLowerCase();
   const list = db.assets.filter(a=>{
-    if(f.q){
-      const q = f.q.toLowerCase();
-      if(!(a.name.toLowerCase().includes(q) || a.code.toLowerCase().includes(q))) return false;
+    // 搜尋框：打幾個字都可以，只要包含就算符合；多個關鍵字（用空白隔開）要同時符合
+    if(tokens.length){
+      const hay = assetSearchHaystack(a);
+      if(!tokens.every(t=>hay.includes(t))) return false;
     }
     if(f.category && a.categoryId!==f.category) return false;
+    if(brandKey && (a.brand||'').toString().trim().toLowerCase()!==brandKey) return false;
+    if(modelKey && (a.model||'').toString().trim().toLowerCase()!==modelKey) return false;
     if(f.status && a.status!==f.status) return false;
     if(f.custodian && a.custodianId!==f.custodian) return false;
     if(f.project && a.projectId!==f.project) return false;
     if(f.location && a.locationId!==f.location) return false;
     return true;
   });
-  return list.slice().sort((a,b)=>{
-  const ka = categorySortKey(a.categoryId), kb = categorySortKey(b.categoryId);
-  return ka[0]!==kb[0] ? ka[0]-kb[0] : ka[1]-kb[1];
-});
+  return sortAssets(list);
 }
 
 function renderAssetList(){
@@ -912,7 +970,7 @@ function renderAssetList(){
       <div class="toolbar-left">
         <div class="search-box">
           ${ICONS.search}
-          <input type="text" placeholder="搜尋資產名稱或編號…" value="${escAttr(state.filters.q)}" oninput="onSearch(this.value)">
+          <input type="text" id="asset-search" placeholder="搜尋名稱、編號、型號、序號、分類、保管人、專案、地點…" value="${escAttr(state.filters.q)}" oninput="onSearch(this.value)" oncompositionstart="searchComposing=true" oncompositionend="searchComposing=false;onSearch(this.value)">
         </div>
         <button class="btn ${state.filtersOpen?'btn-primary':''}" onclick="toggleFilters()">
           ${ICONS.filter}<span>篩選</span>${activeFilterCount?`<span class="badge b-gray" style="margin-left:2px;">${activeFilterCount}</span>`:''}
@@ -920,7 +978,8 @@ function renderAssetList(){
       </div>
       <div class="toolbar-right page-actions">
         <button class="btn" onclick="printSelected()">${ICONS.printer}<span>列印標籤</span></button>
-        <button class="btn" onclick="exportCsv()">${ICONS.download}<span>匯出</span></button>
+        <button class="btn" onclick="exportXlsx()">${ICONS.download}<span>匯出 Excel${state.checked.size?`（已選 ${state.checked.size}）`:''}</span></button>
+        <button class="btn" onclick="exportCsv()">${ICONS.download}<span>匯出 CSV${state.checked.size?`（已選 ${state.checked.size}）`:''}</span></button>
         <button class="btn" onclick="openImportModal({title:'匯入資產', templateFn:'downloadAssetTemplate', onFile:importCsv})">${ICONS.upload}<span>匯入</span></button>
         <button class="btn btn-primary" onclick="openAssetNew()">${ICONS.plus}<span>新增資產</span></button>
       </div>
@@ -932,6 +991,20 @@ function renderAssetList(){
         <select onchange="setFilter('category',this.value)">
           <option value="">全部分類</option>
           ${sortedCategories().map(c=>`<option value="${c.id}" ${state.filters.category===c.id?'selected':''}>${categoryLabel(c.id)}</option>`).join('')}        </select>
+      </div>
+      <div class="f-field">
+        <label>品牌</label>
+        <select onchange="setFilter('brand',this.value)">
+          <option value="">全部品牌</option>
+          ${brandOptions().map(b=>`<option value="${escAttr(b)}" ${(state.filters.brand||'').trim().toLowerCase()===b.toLowerCase()?'selected':''}>${escHtml(b)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="f-field">
+        <label>型號</label>
+        <select onchange="setFilter('model',this.value)">
+          <option value="">${state.filters.brand ? '該品牌全部型號' : '全部型號'}</option>
+          ${modelOptions().map(m=>`<option value="${escAttr(m)}" ${(state.filters.model||'').trim().toLowerCase()===m.toLowerCase()?'selected':''}>${escHtml(m)}</option>`).join('')}
+        </select>
       </div>
       <div class="f-field">
         <label>狀態</label>
@@ -973,6 +1046,8 @@ function renderAssetList(){
             <th style="width:70px;">功能</th>
             <th>資產編號</th>
             <th>名稱</th>
+            <th>品牌</th>
+            <th>型號</th>
             <th>分類</th>
             <th>保管人</th>
             <th>所屬專案</th>
@@ -992,6 +1067,8 @@ function renderAssetList(){
               </td>
               <td class="code-cell">${a.code}</td>
               <td class="name-cell">${escHtml(a.name)}</td>
+              <td class="cell-muted">${escHtml(a.brand||'')||'—'}</td>
+              <td class="cell-muted">${escHtml(a.model||'')||'—'}</td>
               <td class="cell-muted">${categoryLabel(a.categoryId)||'—'}</td>
               <td>${personName(a.custodianId)||'—'}</td>
               <td class="cell-muted">${projectName(a.projectId)||'—'}</td>
@@ -1021,20 +1098,41 @@ function statusBadge(s){
   return `<span class="badge ${STATUS_STYLE[s]||'b-gray'}"><span class="dot"></span>${s}</span>`;
 }
 
-function onSearch(v){ state.filters.q = v; state.page = 1; rerenderContent(); }
-function setFilter(key,val){ state.filters[key]=val; state.page = 1; rerenderContent(); }
-function clearFilters(){ state.filters = { q:state.filters.q, category:'', status:'', custodian:'', project:'', location:'' }; state.page = 1; rerenderContent(); }
-function toggleFilters(){ state.filtersOpen = !state.filtersOpen; rerenderContent(); }
-function toggleChecked(id,val){ val? state.checked.add(id) : state.checked.delete(id); rerenderContent(); }
+let searchComposing = false; // 注音/拼音輸入選字中，先不要重畫，否則會中斷輸入
+function onSearch(v){
+  if(searchComposing) return;
+  state.filters.q = v; state.page = 1; rerenderView();
+}
+function setFilter(key,val){
+  state.filters[key]=val; state.page = 1;
+  // 換品牌後，如果原本選的型號不屬於這個品牌，就清掉型號篩選
+  if(key==='brand' && state.filters.model && !modelOptions().some(m=>m.toLowerCase()===state.filters.model.trim().toLowerCase())) state.filters.model = '';
+  rerenderView();
+}
+function clearFilters(){ state.filters = { q:state.filters.q, category:'', brand:'', model:'', status:'', custodian:'', project:'', location:'' }; state.page = 1; rerenderView(); }
+function toggleFilters(){ state.filtersOpen = !state.filtersOpen; rerenderView(); }
+function toggleChecked(id,val){ val? state.checked.add(id) : state.checked.delete(id); rerenderView(); }
 function toggleAllChecked(val){
   const pageItems = paginate(filteredAssets()).items; // only affects rows visible on the current page
   if(val) pageItems.forEach(a=>state.checked.add(a.id)); else pageItems.forEach(a=>state.checked.delete(a.id));
-  rerenderContent();
+  rerenderView();
 }
 function rerenderContent(){
   document.getElementById('content').innerHTML = renderContent();
   afterRender();
   persistData();
+}
+/** 只更新畫面（搜尋、篩選、勾選、換頁）：不會寫入資料庫，並保留搜尋框的游標位置。 */
+function rerenderView(){
+  const active = document.activeElement;
+  const keepId = active && active.id === 'asset-search' ? active.id : null;
+  const selStart = keepId ? active.selectionStart : null, selEnd = keepId ? active.selectionEnd : null;
+  document.getElementById('content').innerHTML = renderContent();
+  afterRender();
+  if(keepId){
+    const el = document.getElementById(keepId);
+    if(el){ el.focus(); try{ el.setSelectionRange(selStart, selEnd); }catch(e){} }
+  }
 }
 
 /* ---------- Blob download + CSV helpers (shared by asset + people import/export) ---------- */
@@ -1249,17 +1347,52 @@ async function downloadAssetTemplate(){
     showToast('範本產生失敗，請稍後再試', true);
   }
 }
-function exportCsv(){
-  const rows = filteredAssets();
-  const headers = ['資產編號','名稱','分類','品牌','型號','序號','購買日期','報廢日期','所屬公司','部門','所屬專案','保管人','地點','狀態','財產價值'];
-  const data = rows.map(a=>[
+const ASSET_EXPORT_HEADERS = ['資產編號','名稱','分類','品牌','型號','序號','購買日期','報廢日期','所屬公司','部門','所屬專案','保管人','地點','狀態','財產價值'];
+/** 有勾選 → 只匯出勾選的（不受篩選影響）；沒勾選 → 匯出目前篩選後的清單。 */
+function assetExportTargets(){
+  if(state.checked.size){
+    return sortAssets(db.assets.filter(a=>state.checked.has(a.id)));
+  }
+  return filteredAssets();
+}
+function assetExportRows(){
+  return assetExportTargets().map(a=>[
     a.code, a.name, categoryLabel(a.categoryId), a.brand, a.model, a.serial,
     a.purchaseDate||'', a.scrapDate||'', companyName(a.companyId), deptName(a.departmentId),
     projectName(a.projectId), personName(a.custodianId), locationName(a.locationId), a.status,
     a.value!==undefined && a.value!==null ? a.value : ''
   ]);
-  downloadCsv([headers, ...data], `資產清單_${todayStr()}.csv`);
-  showToast('已匯出 CSV 檔案');
+}
+function exportCsv(){
+  downloadCsv([ASSET_EXPORT_HEADERS, ...assetExportRows()], `資產清單_${todayStr()}.csv`);
+  showToast(state.checked.size ? `已匯出勾選的 ${state.checked.size} 筆（CSV）` : '已匯出 CSV 檔案');
+}
+/** 匯出 Excel（.xlsx）：有勾選就匯出勾選的，否則匯出目前篩選後的清單。 */
+async function exportXlsx(){
+  try{
+    const rows = assetExportRows();
+    const wb = new window.ExcelJS.Workbook();
+    const ws = wb.addWorksheet('資產清單');
+    ws.addRow(ASSET_EXPORT_HEADERS);
+    ws.getRow(1).font = { bold:true };
+    ws.getRow(1).eachCell(cell=>{ cell.fill = { type:'pattern', pattern:'solid', fgColor:{argb:'FFDFF6F2'} }; });
+    // 日期、序號、編號一律當文字，避免 Excel 自動轉成日期或吃掉前導 0 / 科學記號
+    [1,6,7,8].forEach(c=>{ ws.getColumn(c).numFmt = '@'; });
+    rows.forEach(r=>{
+      const row = ws.addRow(r);
+      const v = r[14];
+      if(v !== '' && !Number.isNaN(Number(v))){ row.getCell(15).value = Number(v); row.getCell(15).numFmt = '#,##0'; }
+    });
+    const widths = [18,22,22,12,16,16,12,12,16,14,22,12,18,10,12];
+    widths.forEach((w,i)=>{ ws.getColumn(i+1).width = w; });
+    ws.views = [{ state:'frozen', ySplit:1 }];
+    ws.autoFilter = { from:{row:1,column:1}, to:{row:1,column:ASSET_EXPORT_HEADERS.length} };
+    await downloadWorkbookAsXlsx(wb, `資產清單_${todayStr()}.xlsx`);
+    showToast(state.checked.size ? `已匯出勾選的 ${rows.length} 筆（Excel）` : `已匯出 Excel（${rows.length} 筆）`);
+  }catch(e){
+    console.error('xlsx export failed', e);
+    showToast('Excel 匯出失敗，請稍後再試（或改用 CSV）', true);
+  }
 }
 /** Reads a CSV file and auto-detects encoding: tries UTF-8 first, falls back to
  *  Big5 if the bytes don't decode cleanly (common when a file was edited and
@@ -1846,16 +1979,22 @@ const CFG_MAP = { projects:PROJECTS_CFG, locations:LOCATIONS_CFG };
 /* =========================================================================
    系統管理：人員管理（含公司/部門連動選單、CSV 匯入）
    ========================================================================= */
+const uniqueByName = list => { const seen = new Set(); return list.filter(x=>{ const k = normalizeForMatch(x.name); if(seen.has(k)) return false; seen.add(k); return true; }); };
+// 一個人最多 3 組「公司＋部門」（Excel 下拉選單一次只能選一個，所以用多組欄位代替「；」分隔）
 const PEOPLE_IMPORT_COLUMNS = [
-  { key:'name',       label:'姓名',     required:true },
-  { key:'company',    label:'所屬公司', required:true,  ref:()=>db.companies, refLabel:c=>c.name },
-  { key:'department', label:'部門',     required:false, ref:()=>db.departments, refLabel:d=>d.name },
-  { key:'email',      label:'Email',    required:false },
-  { key:'phone',      label:'電話',     required:false },
-  { key:'status',     label:'狀態',     required:false, choices:()=>['在職','離職'] },
+  { key:'name',   label:'姓名',        required:true },
+  { key:'company1', label:'公司1',     required:true,  ref:()=>db.companies, refLabel:c=>c.name },
+  { key:'dept1',    label:'部門1',     required:false, ref:()=>uniqueByName(db.departments), refLabel:d=>d.name },
+  { key:'company2', label:'兼任公司2', required:false, ref:()=>db.companies, refLabel:c=>c.name },
+  { key:'dept2',    label:'兼任部門2', required:false, ref:()=>uniqueByName(db.departments), refLabel:d=>d.name },
+  { key:'company3', label:'兼任公司3', required:false, ref:()=>db.companies, refLabel:c=>c.name },
+  { key:'dept3',    label:'兼任部門3', required:false, ref:()=>uniqueByName(db.departments), refLabel:d=>d.name },
+  { key:'email',  label:'Email',       required:false },
+  { key:'phone',  label:'電話',        required:false },
+  { key:'status', label:'狀態',        required:false, choices:()=>['在職','離職'] },
 ];
 async function downloadPeopleTemplate(){
-  const example = ['陳志明', companyName('c1')||'總公司', deptName('d1')||'資訊部', 'name@example.com', '0912-345-678', '在職'];
+  const example = ['陳志明', companyName('c1')||'總公司', deptName('d1')||'資訊部', '', '', '', '', 'name@example.com', '0912-345-678', '在職'];
   try{
     const wb = await buildImportTemplateWorkbook(PEOPLE_IMPORT_COLUMNS, example, '人員匯入範本');
     await downloadWorkbookAsXlsx(wb, `人員匯入範本_${todayStr()}.xlsx`);
@@ -1865,60 +2004,77 @@ async function downloadPeopleTemplate(){
     showToast('範本產生失敗，請稍後再試', true);
   }
 }
+/** 純驗證：讀 rows（第一列為標題），回傳 { errors, records }，不會改動 db。 */
+function planPeopleImport(rows){
+  const colIdx = {}; PEOPLE_IMPORT_COLUMNS.forEach((c,i)=>{ colIdx[c.key] = i; });
+  const get = (cols,key) => (cols[colIdx[key]]||'').toString().trim();
+  const parsed = rows.slice(1).map((cols, idx)=>{
+    const lineNo = idx+2, rowErrors = [];
+    if(cols.every(c=>!(c||'').toString().trim())) return null; // blank row
+    const rec = { name:get(cols,'name'), affiliations:[], email:get(cols,'email'), phone:get(cols,'phone'), status:get(cols,'status') };
+    if(!rec.name) rowErrors.push('「姓名」未填寫');
+    if(rec.status && !['在職','離職'].includes(rec.status)) rowErrors.push(`「狀態」值不正確：${rec.status}`);
+    rec.status = rec.status || '在職';
+
+    const seenCompany = new Set();
+    [1,2,3].forEach(n=>{
+      const cName = get(cols,'company'+n), dName = get(cols,'dept'+n);
+      const cLabel = n===1 ? '公司1' : `兼任公司${n}`, dLabel = n===1 ? '部門1' : `兼任部門${n}`;
+      if(!cName && !dName){ if(n===1) rowErrors.push('「公司1」未填寫'); return; }
+      if(!cName){ rowErrors.push(`有填「${dLabel}」但沒填「${cLabel}」`); return; }
+      const company = db.companies.find(c=>normalizeForMatch(c.name)===normalizeForMatch(cName));
+      if(!company){ rowErrors.push(`「${cLabel}」找不到符合的資料：${cName}`); return; }
+      if(seenCompany.has(company.id)){ rowErrors.push(`「${cLabel}」重複：${cName}（同一家公司只能出現一次）`); return; }
+      seenCompany.add(company.id);
+      let departmentId = '';
+      if(dName){
+        // 部門只在該公司底下找（不同公司可以有同名部門，不會搞混）
+        const dept = deptsOfCompany(company.id).find(d=>normalizeForMatch(d.name)===normalizeForMatch(dName));
+        if(!dept) rowErrors.push(`「${dLabel}」不屬於「${company.name}」或找不到：${dName}`);
+        else departmentId = dept.id;
+      }
+      rec.affiliations.push({ companyId:company.id, departmentId });
+    });
+    return { lineNo, rowErrors, rec };
+  }).filter(Boolean);
+
+  // Duplicate-email detection: same idea as the asset serial-number check.
+  const existingByEmail = new Map();
+  db.people.forEach(p=>{ if(p.email && p.email.trim()) existingByEmail.set(normalizeForMatch(p.email), p.name); });
+  const seenInBatch = new Map();
+  parsed.forEach(p=>{
+    const email = (p.rec.email||'').trim();
+    if(!email) return;
+    const key = normalizeForMatch(email);
+    if(existingByEmail.has(key)){
+      p.rowErrors.push(`「Email」與現有人員重複：${email}（既有姓名：${existingByEmail.get(key)}）`);
+    } else if(seenInBatch.has(key)){
+      p.rowErrors.push(`「Email」與檔案內第 ${seenInBatch.get(key)} 列重複：${email}`);
+    } else {
+      seenInBatch.set(key, p.lineNo);
+    }
+  });
+  return {
+    errors: parsed.filter(p=>p.rowErrors.length).map(p=>({ line:p.lineNo, messages:p.rowErrors })),
+    records: parsed.filter(p=>!p.rowErrors.length).map(p=>p.rec),
+  };
+}
 function importPeopleCsv(file){
   if(!file) return;
   readImportFileToRows(file).then((rows)=>{
     if(rows.length<2){ showToast('檔案內沒有可匯入的資料', true); return; }
-    const parsed = rows.slice(1).map((cols, idx)=>{
-      const lineNo = idx+2, rowErrors = [], rec = {};
-      PEOPLE_IMPORT_COLUMNS.forEach((col,ci)=>{
-        const raw = (cols[ci]||'').trim();
-        if(col.required && !raw){ rowErrors.push(`「${col.label}」未填寫`); return; }
-        if(col.ref){
-          const { id, matched } = findRefByColumn(col, raw);
-          if(raw && !matched) rowErrors.push(`「${col.label}」找不到符合的資料：${raw}`);
-          rec[col.key] = id;
-        } else if(col.choices){
-          if(raw && !col.choices().includes(raw)) rowErrors.push(`「${col.label}」值不正確：${raw}`);
-          rec[col.key] = raw || '在職';
-        } else {
-          rec[col.key] = raw;
-        }
-      });
-      return { lineNo, rowErrors, rec };
-    });
-
-    // Duplicate-email detection: same idea as the asset serial-number check.
-    const existingByEmail = new Map();
-    db.people.forEach(p=>{ if(p.email && p.email.trim()) existingByEmail.set(normalizeForMatch(p.email), p.name); });
-    const seenInBatch = new Map();
-    parsed.forEach(p=>{
-      const email = (p.rec.email||'').trim();
-      if(!email) return;
-      const key = normalizeForMatch(email);
-      if(existingByEmail.has(key)){
-        p.rowErrors.push(`「Email」與現有人員重複：${email}（既有姓名：${existingByEmail.get(key)}）`);
-      } else if(seenInBatch.has(key)){
-        p.rowErrors.push(`「Email」與檔案內第 ${seenInBatch.get(key)} 列重複：${email}`);
-      } else {
-        seenInBatch.set(key, p.lineNo);
-      }
-    });
-
-    const errors = parsed.filter(p=>p.rowErrors.length).map(p=>({ line:p.lineNo, messages:p.rowErrors }));
-    const toInsert = parsed.filter(p=>!p.rowErrors.length).map(p=>p.rec);
-
+    const { errors, records } = planPeopleImport(rows);
     if(errors.length){ showImportErrors('人員', errors); return; }
-
-    toInsert.forEach(rec=>{
+    records.forEach(rec=>{
       db.people.push({
-        id: uid('p'), name: rec.name, companyId: rec.company, departmentId: rec.department,
+        id: uid('p'), name: rec.name, affiliations: rec.affiliations,
+        companyId: rec.affiliations[0].companyId, departmentId: rec.affiliations[0].departmentId || '',
         email: rec.email, phone: rec.phone, status: rec.status || '在職',
       });
     });
     state.page = 1;
     rerenderContent();
-    showToast(`已成功匯入 ${toInsert.length} 筆人員`);
+    showToast(`已成功匯入 ${records.length} 筆人員`);
   }).catch(()=>{
     showToast('讀取檔案失敗，請確認檔案格式是否為 CSV 或 Excel(.xlsx)', true);
   });
@@ -1927,7 +2083,7 @@ function importPeopleCsv(file){
 function renderPeoplePage(){
   const { items, total, totalPages } = paginate(db.people);
   return `
-  <div class="helper-note">${ICONS.info}<span>建議先「下載匯入範本」依格式填寫，範本是 Excel 檔，公司／部門／狀態會是下拉選單（選項依系統管理目前的資料自動產生），標示 <span class="req">*</span> 的欄位為必填。</span></div>
+  <div class="helper-note">${ICONS.info}<span>建議先「下載匯入範本」依格式填寫，範本是 Excel 檔，公司／部門／狀態會是下拉選單（選項依系統管理目前的資料自動產生），標示 <span class="req">*</span> 的欄位為必填。身兼多家公司時，請在「兼任公司2／兼任部門2」（最多到 3）接著填，每家公司各自對應一個部門。</span></div>
   <div class="panel">
     <div class="toolbar">
       <div class="toolbar-left"><span class="cell-muted">共 ${total} 筆資料</span></div>
@@ -1940,14 +2096,14 @@ function renderPeoplePage(){
       ${items.length===0 ? renderEmptyState() : `
       <table>
         <thead><tr>
-          <th>姓名</th><th>所屬公司</th><th>部門</th><th>Email</th><th>電話</th><th>狀態</th><th style="width:90px;">功能</th>
+          <th>姓名</th><th>所屬公司</th><th>部門（對應公司）</th><th>Email</th><th>電話</th><th>狀態</th><th style="width:90px;">功能</th>
         </tr></thead>
         <tbody>
           ${items.map(p=>`
             <tr>
               <td class="name-cell">${escHtml(p.name)}</td>
-              <td class="cell-muted">${companyName(p.companyId)||'—'}</td>
-              <td class="cell-muted">${deptName(p.departmentId)||'—'}</td>
+              <td class="cell-muted">${personAffiliations(p).map(x=>`<div>${escHtml(companyName(x.companyId)||'—')}</div>`).join('')||'—'}</td>
+              <td class="cell-muted">${personAffiliations(p).map(x=>`<div>${escHtml(deptName(x.departmentId)||'—')}</div>`).join('')||'—'}</td>
               <td>${p.email||'—'}</td>
               <td>${p.phone||'—'}</td>
               <td><span class="badge ${p.status==='在職'?'b-green':'b-gray'}"><span class="dot"></span>${p.status}</span></td>
@@ -1972,23 +2128,39 @@ function personDeptOptions(companyId, selectedId){
   const depts = deptsOfCompany(companyId);
   return `<option value="">未指定</option>` + depts.map(d=>`<option value="${d.id}" ${selectedId===d.id?'selected':''}>${d.name}</option>`).join('');
 }
-function onPersonCompanyChange(companyId){
-  const sel = document.getElementById('m-p-department');
-  if(sel) sel.innerHTML = personDeptOptions(companyId, '');
+/** 一列「公司＋部門」。第一列為主要所屬公司（必填），其餘為兼任公司。 */
+function personAffRowHtml(aff, isFirst){
+  return `
+  <div class="aff-row" style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
+    <select class="aff-company" style="flex:1;" onchange="onAffCompanyChange(this)">
+      <option value="">${isFirst ? '請選擇公司' : '請選擇兼任公司'}</option>
+      ${db.companies.map(c=>`<option value="${c.id}" ${aff.companyId===c.id?'selected':''}>${escHtml(c.name)}</option>`).join('')}
+    </select>
+    <select class="aff-dept" style="flex:1;">${personDeptOptions(aff.companyId, aff.departmentId)}</select>
+    ${isFirst ? '<span style="width:30px;"></span>' : `<button type="button" class="icon-btn" title="移除這家公司" onclick="removePersonAffRow(this)">${ICONS.trash}</button>`}
+  </div>`;
 }
+function onAffCompanyChange(sel){
+  const row = sel.closest('.aff-row');
+  const deptSel = row.querySelector('.aff-dept');
+  if(deptSel) deptSel.innerHTML = personDeptOptions(sel.value, '');
+}
+function addPersonAffRow(){
+  const box = document.getElementById('m-p-affs');
+  box.insertAdjacentHTML('beforeend', personAffRowHtml({companyId:'',departmentId:''}, false));
+}
+function removePersonAffRow(btn){ btn.closest('.aff-row').remove(); }
+
 function openPersonModal(id){
   const p = id ? byId(db.people, id) : null;
-  const initialCompanyId = p ? p.companyId : (db.companies[0]?.id || '');
+  let affs = personAffiliations(p);
+  if(!affs.length) affs = [{ companyId: db.companies[0]?.id || '', departmentId:'' }];
   const body = `
     <div class="field"><label>姓名 <span class="req">*</span></label><input id="m-p-name" type="text" value="${escAttr(p?.name||'')}"></div>
-    <div class="field"><label>所屬公司 <span class="req">*</span></label>
-      <select id="m-p-company" onchange="onPersonCompanyChange(this.value)">
-        <option value="">請選擇公司</option>
-        ${db.companies.map(c=>`<option value="${c.id}" ${initialCompanyId===c.id?'selected':''}>${c.name}</option>`).join('')}
-      </select>
-    </div>
-    <div class="field"><label>部門</label>
-      <select id="m-p-department">${personDeptOptions(initialCompanyId, p?.departmentId)}</select>
+    <div class="field"><label>所屬公司／部門 <span class="req">*</span></label>
+      <div id="m-p-affs">${affs.map((x,i)=>personAffRowHtml(x, i===0)).join('')}</div>
+      <button type="button" class="btn btn-sm" onclick="addPersonAffRow()">${ICONS.plus}<span>新增兼任公司</span></button>
+      <div class="field-hint">第一列為主要公司；身兼多家公司時按「新增兼任公司」，每家公司各自選擇對應的部門。</div>
     </div>
     <div class="field"><label>Email</label><input id="m-p-email" type="email" value="${escAttr(p?.email||'')}"></div>
     <div class="field"><label>電話</label><input id="m-p-phone" type="text" value="${escAttr(p?.phone||'')}"></div>
@@ -2003,12 +2175,23 @@ function openPersonModal(id){
     body,
     onSave: ()=>{
       const name = document.getElementById('m-p-name').value.trim();
-      const companyId = document.getElementById('m-p-company').value;
       if(!name){ showToast('請輸入姓名', true); return false; }
-      if(!companyId){ showToast('請選擇所屬公司', true); return false; }
+      const rows = [...document.querySelectorAll('#m-p-affs .aff-row')].map(r=>({
+        companyId: r.querySelector('.aff-company').value,
+        departmentId: r.querySelector('.aff-dept').value,
+      }));
+      if(!rows[0] || !rows[0].companyId){ showToast('請選擇所屬公司（第一列為必填）', true); return false; }
+      if(rows.some(r=>!r.companyId && r.departmentId)){ showToast('有選部門但沒選公司，請補上公司或移除該列', true); return false; }
+      const affiliations = rows.filter(r=>r.companyId);
+      const seen = new Set();
+      for(const r of affiliations){
+        if(seen.has(r.companyId)){ showToast(`「${companyName(r.companyId)}」重複了，同一家公司只能選一次`, true); return false; }
+        seen.add(r.companyId);
+      }
       const data = {
-        name, companyId,
-        departmentId: document.getElementById('m-p-department').value,
+        name, affiliations,
+        // 主要公司／部門同步寫回舊欄位，其他地方沿用
+        companyId: affiliations[0].companyId, departmentId: affiliations[0].departmentId || '',
         email: document.getElementById('m-p-email').value.trim(),
         phone: document.getElementById('m-p-phone').value.trim(),
         status: document.getElementById('m-p-status').value,
