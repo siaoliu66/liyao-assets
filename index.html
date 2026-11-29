@@ -381,19 +381,22 @@
     #print-area,#print-area *{visibility:visible;}
     #print-area{display:block;position:absolute;top:0;left:0;width:210mm;}
 
-    /* Avery L7160 / 63.5×38.1mm, 3 columns × 7 rows = 21 labels per A4 sheet */
+    /* 標籤 80×44mm，2 欄 × 6 列 = 每張 A4 12 枚（8 列資訊，字級可放大到 10pt）。
+       要調整高度：改下面 grid-auto-rows 與 .label-cell 的 height，並同步調整 PER_SHEET（列數 × 2）。 */
     .label-grid{
       display:grid;
       grid-template-columns:repeat(2,80mm);
-      grid-auto-rows:38.1mm;
+      grid-auto-rows:44mm;
       column-gap:2.5mm;
       row-gap:0mm;
       margin:15.15mm 7mm;
     }
-    .label-cell{width:80mm;height:38.1mm;box-sizing:border-box;padding:1.5mm;overflow:hidden;break-inside:avoid;}
+    .label-cell{width:80mm;height:44mm;box-sizing:border-box;padding:1.5mm;overflow:hidden;break-inside:avoid;}
     .asset-label-table{max-width:none;width:100%;height:100%;}
-    .asset-label-table th,.asset-label-table td{padding:0.6mm 1.5mm;border-width:0.3mm;}
-    
+    /* 標籤共 8 列（高度 44mm）；用 #print-area 提高優先權，才不會被下方螢幕用的樣式蓋掉 */
+    #print-area .asset-label-table,#print-area .asset-label-table td{font-size:10pt;}  /* 內容字級（td 要明確指定，否則會被表格預設的 13.5px 蓋掉） */
+    #print-area .asset-label-table th{font-size:11pt;}  /* 公司別標題字級在這裡調 */
+    #print-area .asset-label-table th,#print-area .asset-label-table td{padding:0.25mm 1.5mm;border-width:0.3mm;line-height:1.1;}    
   }
 
   /* asset info label (table-style printed tag) — shared by the print view and the on-screen preview.
@@ -700,7 +703,7 @@ const state = {
   detailMode: 'view',        // view | edit | new
   detailAssetId: null,
   filtersOpen: false,
-  filters: { q:'', category:'', brand:'', model:'', status:'', custodian:'', project:'', location:'' },
+  filters: { q:'', category:'', company:'', brand:'', model:'', status:'', custodian:'', project:'', location:'' },
   checked: new Set(),
   assetTab: 'basic',         // basic | spec | purchase | owner | barcode
   categoryParentId: null,    // current drill-down level in 資產分類管理
@@ -800,8 +803,8 @@ function renderSidebar(){
       </div>
     </div>
     <div class="sidebar-foot">
-      <div class="avatar">吳</div>
-      <div class="who"><div class="n">吳芳誼</div><div class="r">系統管理員</div></div>
+      <div class="avatar">LY</div>
+      <div class="who"><div class="n">力躍管理員</div><div class="r">系統管理員</div></div>
       <button class="icon-btn" style="margin-left:auto;color:#8AA0C7;" onclick="logout()" title="登出">${ICONS.x}</button>
     </div>
   </div>`;
@@ -947,6 +950,7 @@ function filteredAssets(){
       if(!tokens.every(t=>hay.includes(t))) return false;
     }
     if(f.category && a.categoryId!==f.category) return false;
+    if(f.company && a.companyId!==f.company) return false;
     if(brandKey && (a.brand||'').toString().trim().toLowerCase()!==brandKey) return false;
     if(modelKey && (a.model||'').toString().trim().toLowerCase()!==modelKey) return false;
     if(f.status && a.status!==f.status) return false;
@@ -991,6 +995,13 @@ function renderAssetList(){
         <select onchange="setFilter('category',this.value)">
           <option value="">全部分類</option>
           ${sortedCategories().map(c=>`<option value="${c.id}" ${state.filters.category===c.id?'selected':''}>${categoryLabel(c.id)}</option>`).join('')}        </select>
+      </div>
+      <div class="f-field">
+        <label>公司別</label>
+        <select onchange="setFilter('company',this.value)">
+          <option value="">全部公司</option>
+          ${db.companies.map(c=>`<option value="${c.id}" ${state.filters.company===c.id?'selected':''}>${escHtml(c.name)}</option>`).join('')}
+        </select>
       </div>
       <div class="f-field">
         <label>品牌</label>
@@ -1050,7 +1061,7 @@ function renderAssetList(){
             <th>型號</th>
             <th>分類</th>
             <th>保管人</th>
-            <th>所屬專案</th>
+            <th>公司</th>
             <th>地點</th>
             <th>狀態</th>
           </tr>
@@ -1071,7 +1082,7 @@ function renderAssetList(){
               <td class="cell-muted">${escHtml(a.model||'')||'—'}</td>
               <td class="cell-muted">${categoryLabel(a.categoryId)||'—'}</td>
               <td>${personName(a.custodianId)||'—'}</td>
-              <td class="cell-muted">${projectName(a.projectId)||'—'}</td>
+              <td class="cell-muted">${companyName(a.companyId)||'—'}</td>
               <td class="cell-muted">${locationName(a.locationId)||'—'}</td>
               <td>${statusBadge(a.status)}</td>
             </tr>
@@ -1109,7 +1120,7 @@ function setFilter(key,val){
   if(key==='brand' && state.filters.model && !modelOptions().some(m=>m.toLowerCase()===state.filters.model.trim().toLowerCase())) state.filters.model = '';
   rerenderView();
 }
-function clearFilters(){ state.filters = { q:state.filters.q, category:'', brand:'', model:'', status:'', custodian:'', project:'', location:'' }; state.page = 1; rerenderView(); }
+function clearFilters(){ state.filters = { q:state.filters.q, category:'', company:'', brand:'', model:'', status:'', custodian:'', project:'', location:'' }; state.page = 1; rerenderView(); }
 function toggleFilters(){ state.filtersOpen = !state.filtersOpen; rerenderView(); }
 function toggleChecked(id,val){ val? state.checked.add(id) : state.checked.delete(id); rerenderView(); }
 function toggleAllChecked(val){
@@ -1330,7 +1341,7 @@ const ASSET_IMPORT_COLUMNS = [
   { key:'scrapDate',   label:'報廢日期(2026-01-15 或 2026/1/15)', required:false, date:true },
   { key:'company',     label:'所屬公司',   required:true,  ref:()=>db.companies, refLabel:c=>c.name },
   { key:'department',  label:'部門',       required:false, ref:()=>db.departments, refLabel:d=>d.name },
-  { key:'project',     label:'所屬專案',   required:true,  ref:()=>db.projects, refLabel:p=>p.name },
+  { key:'project',     label:'所屬專案',   required:false,  ref:()=>db.projects, refLabel:p=>p.name },
   { key:'custodian',   label:'保管人',     required:true,  ref:()=>db.people, refLabel:p=>p.name },
   { key:'location',    label:'地點',       required:false, ref:()=>db.locations, refLabel:l=>l.name },
   { key:'status',      label:'狀態',       required:false, choices:()=>Object.keys(STATUS_STYLE) },
@@ -1496,7 +1507,8 @@ function importCsv(file){
 }
 
 /** Renders the printable "asset info tag" — a bordered table showing company,
- *  name, code, location and purchase date, matching the paper label format. */
+ *  name, code, location and purchase date, matching the paper label format.
+ *  列：公司、財產名稱、財產編號、品牌、規格（型號）、所屬專案、放置場域、購買日期。 */
 function renderAssetLabelTable(a){
   return `
     <table class="asset-label-table">
@@ -1504,6 +1516,8 @@ function renderAssetLabelTable(a){
       <tr><th colspan="2">${escHtml(companyName(a.companyId) || '（未指定公司）')}</th></tr>
       <tr><td class="label-key">財產名稱</td><td>${escHtml(a.name)}</td></tr>
       <tr><td class="label-key">財產編號</td><td>${escHtml(a.code)}</td></tr>
+      <tr><td class="label-key">品牌</td><td>${escHtml(a.brand || '—')}</td></tr>
+      <tr><td class="label-key">規格</td><td>${escHtml(a.model || '—')}</td></tr>
       <tr><td class="label-key">所屬專案</td><td>${escHtml(projectName(a.projectId) || '—')}</td></tr>
       <tr><td class="label-key">放置場域</td><td>${escHtml(locationName(a.locationId) || '—')}</td></tr>
       <tr><td class="label-key">購買日期</td><td>${escHtml(a.purchaseDate || '—')}</td></tr>
@@ -1516,7 +1530,7 @@ function printSelected(){
   const items = ids.map(id=>byId(db.assets,id)).filter(Boolean);
   const area = document.getElementById('print-area');
 
-  const PER_SHEET = 21; // 3 columns × 7 rows on one A4 sheet (Avery L7160 layout)
+  const PER_SHEET = 12; // 2 欄 × 6 列 = 每張 A4 12 枚（標籤高度 44mm，與上方列印樣式的 grid-auto-rows 對應）
   const sheets = [];
   for(let i=0;i<items.length;i+=PER_SHEET){ sheets.push(items.slice(i, i+PER_SHEET)); }
 
@@ -1557,7 +1571,6 @@ function saveAsset(){
   if(!draftAsset.categoryId){ showToast('請選擇資產分類', true); setAssetTab('basic'); return; }
   if(!draftAsset.purchaseDate){ showToast('請填寫購買日期', true); setAssetTab('purchase'); return; }
   if(!draftAsset.companyId){ showToast('請選擇所屬公司', true); setAssetTab('owner'); return; }
-  if(!draftAsset.projectId){ showToast('請選擇所屬專案', true); setAssetTab('owner'); return; }
   if(!draftAsset.custodianId){ showToast('請選擇保管人', true); setAssetTab('owner'); return; }
 
   if(state.detailMode==='new'){
@@ -1778,10 +1791,10 @@ function sectionOwner(a, editable){
           : fieldView(deptName(a.departmentId))}
       </div>
       <div class="field">
-        <label>所屬專案 <span class="req">*</span></label>
+        <label>所屬專案</label>
         ${editable
           ? `<select onchange="updateDraft('projectId',this.value)">
-              <option value="">請選擇專案</option>
+              <option value="">不指定專案</option>
               ${db.projects.map(p=>`<option value="${p.id}" ${a.projectId===p.id?'selected':''}>${p.name}</option>`).join('')}
             </select>`
           : fieldView(projectName(a.projectId))}
