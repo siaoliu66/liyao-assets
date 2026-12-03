@@ -908,6 +908,16 @@ function categorySortKey(categoryId){
   return [idx===-1 ? Number.MAX_SAFE_INTEGER : idx, -1];
 }
 
+/** 篩選用：選到某個分類時，範圍包含它自己與底下所有子層（不論幾層）。 */
+function categoryScope(id){
+  const ids = new Set([id]);
+  let grew = true;
+  while(grew){
+    grew = false;
+    db.categories.forEach(c=>{ if(c.parentId && ids.has(c.parentId) && !ids.has(c.id)){ ids.add(c.id); grew = true; } });
+  }
+  return ids;
+}
 function sortedCategories(){
   return db.categories.slice().sort((a,b)=>{
     const ka = categorySortKey(a.id), kb = categorySortKey(b.id);
@@ -972,7 +982,7 @@ function filteredAssets(){
       const hay = assetSearchHaystack(a);
       if(!tokens.every(t=>hay.includes(t))) return false;
     }
-    if(f.category && a.categoryId!==f.category) return false;
+    if(f.category && !categoryScope(f.category).has(a.categoryId)) return false;
     if(f.company && a.companyId!==f.company) return false;
     if(brandKey && (a.brand||'').toString().trim().toLowerCase()!==brandKey) return false;
     if(modelKey && (a.model||'').toString().trim().toLowerCase()!==modelKey) return false;
