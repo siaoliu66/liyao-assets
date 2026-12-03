@@ -23,19 +23,21 @@
 </script>
 <style>
   :root{
-    --sidebar-bg:#0B1220;
-    --sidebar-bg-2:#121C33;
-    --sidebar-text:#8AA0C7;
-    --sidebar-text-active:#FFFFFF;
-    --accent:#0E9488;
-    --accent-2:#14B8A6;
-    --accent-soft:#DFF6F2;
-    --bg:#EEF2F6;
+    --sidebar-bg:#FFFFFF;
+    --sidebar-bg-2:#FFFFFF;
+    --sidebar-text:#5A3F2E;
+    --sidebar-text-active:#2B1400;
+    --accent:#FFC794;
+    --accent-ink:#2B1400;
+    --accent-deep:#B54708;
+    --accent-2:#FF9F5A;
+    --accent-soft:#FFEBDA;
+    --bg:#FFF8F1;
     --surface:#FFFFFF;
-    --border:#E1E7EF;
-    --text:#152238;
-    --text-soft:#5B6B85;
-    --text-faint:#94A3B8;
+    --border:#F3DCC8;
+    --text:#3A2412;
+    --text-soft:#6E5240;
+    --text-faint:#85674F;
     --danger:#D6493B;
     --danger-soft:#FBE7E4;
     --warning:#C8790A;
@@ -44,9 +46,9 @@
     --success-soft:#DFF3E9;
     --info:#2563C7;
     --info-soft:#E1EBFB;
-    --gray-soft:#EEF1F5;
+    --gray-soft:#F3EBE3;
     --radius:10px;
-    --shadow:0 1px 2px rgba(15,23,42,.06), 0 8px 24px -12px rgba(15,23,42,.12);
+    --shadow:0 1px 2px rgba(120,60,10,.06), 0 8px 24px -12px rgba(120,60,10,.14);
   }
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;height:100%;}
@@ -60,7 +62,7 @@
   .mono{font-family:'JetBrains Mono',monospace;}
   button{font-family:inherit;}
   ::-webkit-scrollbar{width:10px;height:10px;}
-  ::-webkit-scrollbar-thumb{background:#CBD5E1;border-radius:20px;border:2px solid var(--bg);}
+  ::-webkit-scrollbar-thumb{background:#E8C9AC;border-radius:20px;border:2px solid var(--bg);}
   ::-webkit-scrollbar-track{background:transparent;}
 
   /* ---------- Test-environment banner ---------- */
@@ -68,7 +70,7 @@
     background:#F59E0B;color:#111;text-align:center;font-size:12.5px;font-weight:700;letter-spacing:1px;}
   body.is-dev .dev-banner{display:block;}
   body.is-dev{padding-top:24px;}
-  body.is-dev .sidebar{top:24px;height:calc(100vh - 24px);}
+  body.is-dev .sidebar{top:40px;height:calc(100vh - 56px);}
   body.is-dev .topbar{top:24px;}
 
   /* ---------- App shell ---------- */
@@ -79,24 +81,26 @@
     width:252px;flex-shrink:0;
     background:linear-gradient(180deg,var(--sidebar-bg) 0%, var(--sidebar-bg-2) 100%);
     display:flex;flex-direction:column;
-    position:sticky;top:0;height:100vh;
+    position:sticky;top:16px;height:calc(100vh - 32px);
+    margin:16px 0 16px 16px;border-radius:20px;border:1px solid var(--border);overflow:hidden;
   }
   .brand{
     display:flex;align-items:center;gap:10px;
     padding:22px 20px 18px 20px;
-    border-bottom:1px solid rgba(255,255,255,.06);
+    border-bottom:1px solid var(--border);
   }
   .brand-mark{
     width:34px;height:34px;border-radius:9px;
-    background:linear-gradient(135deg,var(--accent-2),var(--accent));
+    background:var(--accent-2);
     display:flex;align-items:center;justify-content:center;
     flex-shrink:0;
-    box-shadow:0 4px 14px -2px rgba(14,148,136,.55);
+    box-shadow:0 4px 14px -2px rgba(255,159,90,.55);
   }
+  .brand-mark svg,.auth-brand-mark svg{stroke:#2B1400;}
   .brand-mark svg{width:19px;height:19px;}
   .brand-text{line-height:1.15;}
-  .brand-text .t1{color:#fff;font-weight:700;font-size:15px;letter-spacing:.3px;}
-  .brand-text .t2{color:#647episode;color:#6C81A8;font-size:11px;letter-spacing:1.5px;margin-top:2px;font-family:'JetBrains Mono',monospace;}
+  .brand-text .t1{color:var(--text);font-weight:700;font-size:15px;letter-spacing:.3px;}
+  .brand-text .t2{color:var(--text-soft);font-size:11px;letter-spacing:1.5px;margin-top:2px;font-family:'JetBrains Mono',monospace;}
 
   .nav{flex:1;overflow-y:auto;padding:14px 12px;}
   .nav-group{margin-bottom:4px;}
@@ -107,11 +111,11 @@
     font-size:13.5px;font-weight:500;text-align:left;
     transition:background .15s,color .15s;
   }
-  .nav-group-btn:hover{background:rgba(255,255,255,.05);color:#fff;}
+  .nav-group-btn:hover{background:#FFF3E8;color:var(--text);}
   .nav-group-btn .icon{width:17px;height:17px;flex-shrink:0;opacity:.85;}
   .nav-group-btn .chev{margin-left:auto;width:13px;height:13px;transition:transform .18s;opacity:.6;}
   .nav-group.open .nav-group-btn .chev{transform:rotate(90deg);}
-  .nav-group.open .nav-group-btn{color:#fff;}
+  .nav-group.open .nav-group-btn{color:var(--text);font-weight:700;}
   .nav-sub{
     max-height:0;overflow:hidden;transition:max-height .2s ease;
     display:flex;flex-direction:column;gap:1px;padding-left:14px;margin-top:2px;
@@ -124,25 +128,25 @@
     border-left:2px solid transparent;
     transition:background .15s,color .15s;
   }
-  .nav-item:hover{background:rgba(255,255,255,.05);color:#fff;}
+  .nav-item:hover{background:#FFF3E8;color:var(--text);}
   .nav-item.active{
-    background:rgba(14,148,136,.18);color:#fff;font-weight:600;
-    border-left:2px solid var(--accent-2);
+    background:#FFD9B8;color:#2B1400;font-weight:700;
+    border-left:2px solid transparent;
   }
   .nav-item .dot{width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.5;flex-shrink:0;}
 
   .sidebar-foot{
-    padding:14px 18px;border-top:1px solid rgba(255,255,255,.06);
+    padding:14px 18px;border-top:1px solid var(--border);
     display:flex;align-items:center;gap:10px;
   }
   .avatar{
     width:30px;height:30px;border-radius:50%;
-    background:linear-gradient(135deg,#4C6EF5,#7048E8);
-    display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;flex-shrink:0;
+    background:#FFD08A;
+    display:flex;align-items:center;justify-content:center;color:#2B1400;font-size:12px;font-weight:700;flex-shrink:0;
   }
   .sidebar-foot .who{line-height:1.2;}
-  .sidebar-foot .who .n{color:#fff;font-size:12.5px;font-weight:600;}
-  .sidebar-foot .who .r{color:#6C81A8;font-size:11px;}
+  .sidebar-foot .who .n{color:var(--text);font-size:12.5px;font-weight:600;}
+  .sidebar-foot .who .r{color:var(--text-soft);font-size:11px;}
 
   /* ---------- Main ---------- */
   .main{flex:1;min-width:0;display:flex;flex-direction:column;}
@@ -163,20 +167,20 @@
     cursor:pointer;transition:all .12s;white-space:nowrap;
   }
   .btn svg{width:15px;height:15px;flex-shrink:0;}
-  .btn:hover{background:#F8FAFC;border-color:#CBD5E1;}
-  .btn-primary{background:var(--accent);border-color:var(--accent);color:#fff;}
-  .btn-primary:hover{background:#0B7C72;border-color:#0B7C72;}
+  .btn:hover{background:#FFF3E8;border-color:#E8C9AC;}
+  .btn-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);}
+  .btn-primary:hover{background:#FFB873;border-color:#FFB873;}
   .btn-danger{color:var(--danger);}
   .btn-danger:hover{background:var(--danger-soft);border-color:#F3C7C1;}
   .btn-ghost{border-color:transparent;background:transparent;}
-  .btn-ghost:hover{background:#F1F5F9;}
+  .btn-ghost:hover{background:#FFF0E0;}
   .btn-sm{padding:6px 10px;font-size:12px;}
   .btn:disabled{opacity:.45;cursor:not-allowed;}
   .icon-btn{
     width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;
     border-radius:7px;border:1px solid transparent;background:transparent;color:var(--text-soft);cursor:pointer;
   }
-  .icon-btn:hover{background:#F1F5F9;color:var(--text);}
+  .icon-btn:hover{background:#FFF0E0;color:var(--text);}
   .icon-btn svg{width:16px;height:16px;}
 
   /* ---------- Toolbar / Cards ---------- */
@@ -189,14 +193,14 @@
   .toolbar-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
   .search-box{
     display:flex;align-items:center;gap:7px;
-    border:1px solid var(--border);border-radius:8px;padding:7px 11px;background:#F8FAFC;min-width:230px;
+    border:1px solid var(--border);border-radius:8px;padding:7px 11px;background:#FFF8F1;min-width:230px;
   }
   .search-box svg{width:15px;height:15px;color:var(--text-faint);flex-shrink:0;}
   .search-box input{border:none;background:none;outline:none;font-size:13px;width:100%;color:var(--text);}
 
   .filter-bar{
     display:none;padding:14px 18px;border-top:1px solid var(--border);
-    background:#FAFBFD;gap:12px;flex-wrap:wrap;align-items:flex-end;
+    background:#FFFBF7;gap:12px;flex-wrap:wrap;align-items:flex-end;
   }
   .filter-bar.open{display:flex;}
   .f-field{display:flex;flex-direction:column;gap:5px;min-width:150px;}
@@ -213,18 +217,18 @@
   .table-wrap{overflow-x:auto;}
   table{width:100%;border-collapse:collapse;min-width:900px;}
   thead th{
-    text-align:left;font-size:11.5px;color:var(--text-faint);font-weight:700;
+    text-align:left;font-size:11.5px;color:#374151;font-weight:700;
     text-transform:uppercase;letter-spacing:.4px;padding:11px 14px;
-    border-top:1px solid var(--border);border-bottom:1px solid var(--border);background:#FAFBFD;
+    border-top:1px solid var(--border);border-bottom:1px solid var(--border);background:#FFFBF7;
     white-space:nowrap;
   }
-  tbody td{padding:12px 14px;border-bottom:1px solid var(--border);font-size:13.5px;vertical-align:middle;}
-  tbody tr:hover{background:#F8FAFC;}
-  .code-cell{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--text-soft);font-weight:600;}
+  tbody td{color:#1F2937;padding:12px 14px;border-bottom:1px solid var(--border);font-size:13.5px;vertical-align:middle;}
+  tbody tr:hover{background:#FFF8F1;}
+  .code-cell{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:#111827;font-weight:700;}
   .name-cell{font-weight:600;}
-  .cell-muted{color:var(--text-faint);}
+  .cell-muted{color:#4B5563;}
   input[type=checkbox]{
-    width:16px;height:16px;accent-color:var(--accent);cursor:pointer;
+    width:16px;height:16px;accent-color:#D9650A;cursor:pointer;
   }
   .row-actions{display:flex;gap:4px;}
 
@@ -261,7 +265,7 @@
 
   /* ---------- Modal ---------- */
   .modal-overlay{
-    position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(2px);
+    position:fixed;inset:0;background:rgba(43,20,0,.45);backdrop-filter:blur(2px);
     display:none;align-items:flex-start;justify-content:center;z-index:100;padding:5vh 20px;overflow-y:auto;
   }
   .modal-overlay.show{display:flex;}
@@ -285,7 +289,7 @@
   /* ---------- Toast ---------- */
   .toast{
     position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(20px);
-    background:#12203A;color:#fff;padding:12px 20px;border-radius:9px;font-size:13px;font-weight:600;
+    background:#3A2412;color:#fff;padding:12px 20px;border-radius:9px;font-size:13px;font-weight:600;
     display:flex;align-items:center;gap:9px;box-shadow:0 12px 30px -8px rgba(0,0,0,.4);
     opacity:0;pointer-events:none;transition:all .22s ease;z-index:200;
   }
@@ -320,13 +324,13 @@
     display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:8px;cursor:pointer;
     font-size:13px;font-weight:600;color:var(--text-soft);border-left:2px solid transparent;
   }
-  .tab-btn:hover{background:#F1F5F9;}
-  .tab-btn.active{background:var(--accent-soft);color:#0B7C72;border-left:2px solid var(--accent);}
+  .tab-btn:hover{background:#FFF0E0;}
+  .tab-btn.active{background:var(--accent-soft);color:#7A3A00;border-left:2px solid var(--accent-2);}
   .tab-btn .n{
-    width:20px;height:20px;border-radius:50%;background:#E7ECF3;color:var(--text-faint);
+    width:20px;height:20px;border-radius:50%;background:#F5E6D8;color:var(--text-faint);
     font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;
   }
-  .tab-btn.active .n{background:var(--accent);color:#fff;}
+  .tab-btn.active .n{background:var(--accent-2);color:#2B1400;}
 
   .section-card{padding:24px 26px;margin-bottom:16px;}
   .section-card h3{margin:0 0 3px 0;font-size:15px;font-weight:700;}
@@ -335,7 +339,7 @@
   @media (max-width:600px){.form-grid{grid-template-columns:1fr;}}
   .form-grid .full{grid-column:1/-1;}
   .ro-field{
-    padding:9px 11px;background:#F8FAFC;border:1px dashed var(--border);border-radius:7px;
+    padding:9px 11px;background:#FFF8F1;border:1px dashed var(--border);border-radius:7px;
     font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--text-soft);font-weight:600;
   }
   .view-value{padding:8px 0;font-size:13.5px;font-weight:600;color:var(--text);min-height:20px;}
@@ -343,7 +347,7 @@
 
   .barcode-block{
     display:flex;flex-direction:column;align-items:center;gap:14px;padding:36px 20px;
-    background:#FAFBFD;border:1px solid var(--border);border-radius:10px;
+    background:#FFFBF7;border:1px solid var(--border);border-radius:10px;
   }
   .barcode-block svg{max-width:100%;}
   .barcode-meta{font-size:12.5px;color:var(--text-faint);text-align:center;}
@@ -353,14 +357,14 @@
   .tree-card{padding:18px 20px;margin-bottom:14px;}
   .tree-company{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
   .tree-company .name{font-size:14.5px;font-weight:700;display:flex;align-items:center;gap:8px;}
-  .tree-company .name svg{width:17px;height:17px;color:var(--accent);}
+  .tree-company .name svg{width:17px;height:17px;color:var(--accent-deep);}
   .chip-row{display:flex;flex-wrap:wrap;gap:8px;}
   .chip{
     display:inline-flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border-radius:99px;
-    background:#F1F5F9;border:1px solid var(--border);font-size:12.5px;font-weight:600;color:var(--text-soft);
+    background:#FFF0E0;border:1px solid var(--border);font-size:12.5px;font-weight:600;color:var(--text-soft);
   }
   .chip button{
-    width:18px;height:18px;border-radius:50%;border:none;background:#E2E8F0;color:var(--text-faint);
+    width:18px;height:18px;border-radius:50%;border:none;background:#F0DCC8;color:var(--text-faint);
     display:flex;align-items:center;justify-content:center;cursor:pointer;
   }
   .chip button:hover{background:var(--danger-soft);color:var(--danger);}
@@ -411,25 +415,25 @@
   .hidden{display:none !important;}
   .req-star{color:var(--danger);}
   .helper-note{
-    display:flex;gap:8px;background:var(--info-soft);color:#1E4C9A;border-radius:8px;padding:10px 13px;font-size:12.5px;margin-bottom:16px;
+    display:flex;gap:8px;background:#FFEBDA;color:#7A3A00;border-radius:8px;padding:10px 13px;font-size:12.5px;margin-bottom:16px;
   }
   .helper-note svg{width:16px;height:16px;flex-shrink:0;margin-top:1px;}
 
   /* ---------- Login gate ---------- */
   .auth-gate{
     position:fixed;inset:0;z-index:500;
-    background:linear-gradient(180deg,var(--sidebar-bg) 0%, var(--sidebar-bg-2) 100%);
+    background:var(--bg);
     display:flex;align-items:center;justify-content:center;padding:20px;
   }
   .auth-card{
     width:100%;max-width:360px;background:var(--surface);border-radius:16px;
-    padding:36px 32px;text-align:center;box-shadow:0 24px 60px -12px rgba(0,0,0,.45);
+    padding:36px 32px;text-align:center;border:1px solid var(--border);box-shadow:0 24px 60px -16px rgba(120,60,10,.25);
   }
   .auth-brand-mark{
     width:52px;height:52px;border-radius:14px;margin:0 auto 18px auto;
-    background:linear-gradient(135deg,var(--accent-2),var(--accent));
+    background:var(--accent-2);
     display:flex;align-items:center;justify-content:center;
-    box-shadow:0 6px 18px -4px rgba(14,148,136,.55);
+    box-shadow:0 6px 18px -4px rgba(255,159,90,.55);
   }
   .auth-brand-mark svg{width:26px;height:26px;}
   .auth-card h2{margin:0 0 6px 0;font-size:18px;font-weight:800;}
@@ -438,9 +442,11 @@
   .auth-error{min-height:18px;color:var(--danger);font-size:12.5px;margin-bottom:10px;}
   .auth-submit{
     width:100%;padding:11px 14px;border-radius:8px;border:none;
-    background:var(--accent);color:#fff;font-size:14px;font-weight:700;cursor:pointer;
+    background:var(--accent);color:var(--accent-ink);font-size:14px;font-weight:700;cursor:pointer;
   }
-  .auth-submit:hover{background:#0B7C72;}
+  .auth-submit:hover{background:#FFB873;}
+  .auth-switch{margin-top:14px;background:none;border:none;color:var(--text-faint);font-size:12.5px;cursor:pointer;text-decoration:underline;}
+  .auth-switch:hover{color:var(--text);}
 </style>
 </head>
 <body>
@@ -452,10 +458,12 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
     </div>
     <h2>資產管理系統</h2>
-    <p>請輸入密碼以繼續</p>
-    <input type="password" id="auth-password" placeholder="密碼" autofocus onkeydown="if(event.key==='Enter') submitPassword()">
+    <p id="auth-hint">請輸入您的帳號（信箱）登入</p>
+    <input type="text" id="auth-account" placeholder="帳號（信箱）" autocomplete="username" autofocus onkeydown="if(event.key==='Enter') submitPassword()">
+    <input type="password" id="auth-password" placeholder="密碼" autocomplete="current-password" style="display:none;" onkeydown="if(event.key==='Enter') submitPassword()">
     <div id="auth-error" class="auth-error"></div>
     <button class="auth-submit" onclick="submitPassword()">登入</button>
+    <button type="button" class="auth-switch" id="auth-switch" onclick="toggleAdminLogin()">系統管理員登入</button>
   </div>
 </div>
 <div id="app"></div>
@@ -561,6 +569,7 @@ let seq = { asset: 9, company: 2, dept: 5, person: 5, project: 4, location: 4, c
 const uid = (p) => `${p}${Date.now().toString(36)}${Math.random().toString(36).slice(2,6)}`;
 
 const db = {
+  settings: {},   // 全站設定（目前：資產清單要顯示的欄位），由系統管理員決定
   companies: [
     { id:'c1', name:'力躍運動', code:'LY' },
     { id:'c2', name:'中促協會', code:'HP' },
@@ -761,7 +770,9 @@ function renderApp(){
 
 function renderSidebar(){
   const assetOpen = ['asset-list','asset-detail','transfers'].includes(state.view);
-  const sysOpen = ['org','people','projects','locations','categories'].includes(state.view);
+  const sysOpen = ['org','people','projects','locations','categories','accounts'].includes(state.view);
+  const admin = isAdmin();
+  const initials = admin ? 'LY' : ((me.email||'?').slice(0,2).toUpperCase());
   return `
   <div class="sidebar">
     <div class="brand">
@@ -782,12 +793,12 @@ function renderSidebar(){
           <div class="nav-item ${state.view==='asset-list'||state.view==='asset-detail'?'active':''}" onclick="goto('asset-list')">
             <span class="dot"></span><span>資產清單</span>
           </div>
-          <div class="nav-item ${state.view==='transfers'?'active':''}" onclick="goto('transfers')">
+          ${admin ? `<div class="nav-item ${state.view==='transfers'?'active':''}" onclick="goto('transfers')">
             <span class="dot"></span><span>資產移轉紀錄</span>
-          </div>
+          </div>` : ''}
         </div>
       </div>
-      <div class="nav-group ${sysOpen?'open':''}" data-group="sys">
+      ${admin ? `<div class="nav-group ${sysOpen?'open':''}" data-group="sys">
         <button class="nav-group-btn" onclick="toggleGroup('sys')">
           <span class="icon">${ICONS.settings}</span>
           <span>系統管理</span>
@@ -799,12 +810,13 @@ function renderSidebar(){
           <div class="nav-item ${state.view==='projects'?'active':''}" onclick="goto('projects')"><span class="dot"></span><span>專案管理</span></div>
           <div class="nav-item ${state.view==='locations'?'active':''}" onclick="goto('locations')"><span class="dot"></span><span>地點管理</span></div>
           <div class="nav-item ${state.view==='categories'?'active':''}" onclick="goto('categories')"><span class="dot"></span><span>資產分類管理</span></div>
+          <div class="nav-item ${state.view==='accounts'?'active':''}" onclick="goto('accounts')"><span class="dot"></span><span>帳號管理</span></div>
         </div>
-      </div>
+      </div>` : ''}
     </div>
     <div class="sidebar-foot">
-      <div class="avatar">LY</div>
-      <div class="who"><div class="n">力躍管理員</div><div class="r">系統管理員</div></div>
+      <div class="avatar">${escHtml(initials)}</div>
+      <div class="who"><div class="n">${admin ? '力躍管理員' : escHtml((me.email||'').split('@')[0])}</div><div class="r">${admin ? '系統管理員' : '一般使用者'}</div></div>
       <button class="icon-btn" style="margin-left:auto;color:#8AA0C7;" onclick="logout()" title="登出">${ICONS.x}</button>
     </div>
   </div>`;
@@ -819,6 +831,7 @@ const PAGE_META = {
   'locations':{crumb:'系統管理', title:'地點管理'},
   'categories':{crumb:'系統管理', title:'資產分類管理'},
   'transfers':{crumb:'資產管理', title:'資產移轉紀錄'},
+  'accounts':{crumb:'系統管理', title:'帳號管理'},
 };
 
 function renderTopbar(){
@@ -842,12 +855,15 @@ function toggleGroup(name){
   });
 }
 
+const USER_VIEWS = ['asset-list','asset-detail'];
 function goto(view){
+  if(!isAdmin() && !USER_VIEWS.includes(view)) view = 'asset-list';
   state.view = view;
   state.checked = new Set();
   state.page = 1;
   state.categoryParentId = null;
   if(view==='asset-list') state.filtersOpen = false;
+  if(view==='accounts') accountsData = null;
   renderApp();
 }
 
@@ -861,6 +877,7 @@ function renderContent(){
     case 'locations': return renderSimpleCrud(LOCATIONS_CFG);
     case 'categories': return renderCategoriesPage();
     case 'transfers': return renderTransfersPage();
+    case 'accounts': return renderAccountsPage();
     default: return '';
   }
 }
@@ -966,6 +983,7 @@ function renderAssetList(){
   const filtered = filteredAssets();
   const { items:list, total, totalPages } = paginate(filtered);
   const activeFilterCount = Object.entries(state.filters).filter(([k,v])=>v && k!=='q').length;
+  const cols = visibleListColumns();
 
   return `
   <div class="helper-note">${ICONS.info}<span>建議先「下載匯入範本」依格式填寫，範本是 Excel 檔，分類／公司／部門／專案／保管人／地點／狀態都會是下拉選單（選項會依系統管理目前的資料自動產生），日期欄位可以填「2026-01-15」或「2026/1/15」都可以，標示 <span class="req">*</span> 的欄位為必填，匯入時系統會自動檢查每一筆資料。</span></div>
@@ -981,10 +999,10 @@ function renderAssetList(){
         </button>
       </div>
       <div class="toolbar-right page-actions">
+        ${isAdmin() ? `<button class="btn" onclick="openListColumnsModal()">${ICONS.edit}<span>欄位設定</span></button>` : ''}
         <button class="btn" onclick="printSelected()">${ICONS.printer}<span>列印標籤</span></button>
-        <button class="btn" onclick="exportXlsx()">${ICONS.download}<span>匯出 Excel${state.checked.size?`（已選 ${state.checked.size}）`:''}</span></button>
-        <button class="btn" onclick="exportCsv()">${ICONS.download}<span>匯出 CSV${state.checked.size?`（已選 ${state.checked.size}）`:''}</span></button>
-        <button class="btn" onclick="openImportModal({title:'匯入資產', templateFn:'downloadAssetTemplate', onFile:importCsv})">${ICONS.upload}<span>匯入</span></button>
+        <button class="btn" onclick="exportXlsx()">${ICONS.upload}<span>匯出 Excel${state.checked.size?`（已選 ${state.checked.size}）`:''}</span></button>
+        <button class="btn" onclick="openImportModal({title:'匯入資產', templateFn:'downloadAssetTemplate', onFile:importCsv})">${ICONS.download}<span>匯入</span></button>
         <button class="btn btn-primary" onclick="openAssetNew()">${ICONS.plus}<span>新增資產</span></button>
       </div>
     </div>
@@ -1057,13 +1075,7 @@ function renderAssetList(){
             <th style="width:70px;">功能</th>
             <th>資產編號</th>
             <th>名稱</th>
-            <th>品牌</th>
-            <th>型號</th>
-            <th>分類</th>
-            <th>保管人</th>
-            <th>公司</th>
-            <th>地點</th>
-            <th>狀態</th>
+            ${cols.map(c=>`<th>${c.label}</th>`).join('')}
           </tr>
         </thead>
         <tbody>
@@ -1073,18 +1085,12 @@ function renderAssetList(){
               <td>
                 <div class="row-actions">
                   <button class="icon-btn" title="查看" onclick="openAssetView('${a.id}')">${ICONS.eye}</button>
-                  <button class="icon-btn" title="修改" onclick="openAssetEdit('${a.id}')">${ICONS.edit}</button>
+                  ${isAdmin() ? `<button class="icon-btn" title="修改" onclick="openAssetEdit('${a.id}')">${ICONS.edit}</button>` : ''}
                 </div>
               </td>
               <td class="code-cell">${a.code}</td>
               <td class="name-cell">${escHtml(a.name)}</td>
-              <td class="cell-muted">${escHtml(a.brand||'')||'—'}</td>
-              <td class="cell-muted">${escHtml(a.model||'')||'—'}</td>
-              <td class="cell-muted">${categoryLabel(a.categoryId)||'—'}</td>
-              <td>${personName(a.custodianId)||'—'}</td>
-              <td class="cell-muted">${companyName(a.companyId)||'—'}</td>
-              <td class="cell-muted">${locationName(a.locationId)||'—'}</td>
-              <td>${statusBadge(a.status)}</td>
+              ${cols.map(c=>c.cell(a)).join('')}
             </tr>
           `).join('')}
         </tbody>
@@ -1095,6 +1101,45 @@ function renderAssetList(){
       ${renderPaginationControls(total, totalPages)}
     </div>
   </div>`;
+}
+
+/* ---------- 資產清單欄位（系統管理員可決定哪些要顯示；資產編號、名稱固定顯示） ---------- */
+const LIST_COLUMNS = [
+  { key:'brand',        label:'品牌',   def:true,  cell:a=>`<td class="cell-muted">${escHtml(a.brand||'')||'—'}</td>` },
+  { key:'model',        label:'型號',   def:true,  cell:a=>`<td class="cell-muted">${escHtml(a.model||'')||'—'}</td>` },
+  { key:'serial',       label:'序號',   def:false, cell:a=>`<td class="cell-muted">${escHtml(a.serial||'')||'—'}</td>` },
+  { key:'category',     label:'分類',   def:true,  cell:a=>`<td class="cell-muted">${escHtml(categoryLabel(a.categoryId)||'')||'—'}</td>` },
+  { key:'custodian',    label:'保管人', def:true,  cell:a=>`<td>${escHtml(personName(a.custodianId)||'')||'—'}</td>` },
+  { key:'company',      label:'公司',   def:true,  cell:a=>`<td class="cell-muted">${escHtml(companyName(a.companyId)||'')||'—'}</td>` },
+  { key:'department',   label:'部門',   def:false, cell:a=>`<td class="cell-muted">${escHtml(deptName(a.departmentId)||'')||'—'}</td>` },
+  { key:'project',      label:'專案',   def:false, cell:a=>`<td class="cell-muted">${escHtml(projectName(a.projectId)||'')||'—'}</td>` },
+  { key:'location',     label:'地點',   def:true,  cell:a=>`<td class="cell-muted">${escHtml(locationName(a.locationId)||'')||'—'}</td>` },
+  { key:'purchaseDate', label:'購買日期', def:false, cell:a=>`<td class="cell-muted">${escHtml(a.purchaseDate||'')||'—'}</td>` },
+  { key:'value',        label:'財產價值', def:false, cell:a=>`<td class="cell-muted">${a.value!==undefined&&a.value!==null&&a.value!==''?escHtml(String(a.value)):'—'}</td>` },
+  { key:'status',       label:'狀態',   def:true,  cell:a=>`<td>${statusBadge(a.status)}</td>` },
+  { key:'createdBy',    label:'新增者', def:false, cell:a=>`<td class="cell-muted">${escHtml(a.createdBy||'')||'—'}</td>` },
+];
+function visibleListColumns(){
+  const saved = db.settings && Array.isArray(db.settings.listColumns) ? db.settings.listColumns : null;
+  const keys = saved || LIST_COLUMNS.filter(c=>c.def).map(c=>c.key);
+  return LIST_COLUMNS.filter(c=>keys.includes(c.key));
+}
+function openListColumnsModal(){
+  if(!isAdmin()) return;
+  const on = new Set(visibleListColumns().map(c=>c.key));
+  openModal({
+    title:'設定資產清單欄位',
+    body:`<div class="field-hint" style="margin-bottom:8px;">勾選的欄位會顯示在資產清單；沒勾選的，點進資產詳細頁仍然看得到。資產編號與名稱固定顯示。設定對所有使用者生效。</div>
+      ${LIST_COLUMNS.map(c=>`<label style="display:flex;align-items:center;justify-content:flex-start;gap:10px;margin:8px 0;font-size:14px;font-weight:500;color:var(--text);cursor:pointer;"><input type="checkbox" class="m-col" style="width:18px;height:18px;flex:none;margin:0;" value="${c.key}" ${on.has(c.key)?'checked':''}>${c.label}</label>`).join('')}`,
+    saveLabel:'儲存',
+    onSave:()=>{
+      const keys = [...document.querySelectorAll('.m-col:checked')].map(x=>x.value);
+      db.settings = { ...(db.settings||{}), listColumns: keys };
+      persistData();
+      rerenderContent();
+      return true;
+    }
+  });
 }
 
 function renderEmptyState(){
@@ -1348,7 +1393,7 @@ const ASSET_IMPORT_COLUMNS = [
   { key:'value',       label:'財產價值(NT$)', required:false, number:true },
 ];
 async function downloadAssetTemplate(){
-  const example = ['MacBook Pro 14"', categoryLabel(db.categories[1]?.id)||'電腦設備 / 筆記型電腦','Apple','MBP14-M3','C02XXXXXXX','2026-01-15','', companyName('c1')||'總公司', deptName('d1')||'資訊部', db.projects[0]?.name||'ERP系統導入', db.people[0]?.name||'陳志明', db.locations[0]?.name||'總部3樓辦公室','使用中','68900'];
+  const example = ['MacBook Pro 14"', categoryLabel(db.categories[1]?.id)||'電腦設備 / 筆記型電腦','Apple','MBP14-M3','C02XXXXXXX','2026-01-15','', companyName(db.companies[0]?.id)||'總公司', (db.departments.find(d=>d.companyId===db.companies[0]?.id)?.name)||'資訊部', db.projects[0]?.name||'ERP系統導入', db.people[0]?.name||'陳志明', db.locations[0]?.name||'總部3樓辦公室','使用中','68900'];
   try{
     const wb = await buildImportTemplateWorkbook(ASSET_IMPORT_COLUMNS, example, '資產匯入範本');
     await downloadWorkbookAsXlsx(wb, `資產匯入範本_${todayStr()}.xlsx`);
@@ -1374,10 +1419,6 @@ function assetExportRows(){
     a.value!==undefined && a.value!==null ? a.value : ''
   ]);
 }
-function exportCsv(){
-  downloadCsv([ASSET_EXPORT_HEADERS, ...assetExportRows()], `資產清單_${todayStr()}.csv`);
-  showToast(state.checked.size ? `已匯出勾選的 ${state.checked.size} 筆（CSV）` : '已匯出 CSV 檔案');
-}
 /** 匯出 Excel（.xlsx）：有勾選就匯出勾選的，否則匯出目前篩選後的清單。 */
 async function exportXlsx(){
   try{
@@ -1402,7 +1443,7 @@ async function exportXlsx(){
     showToast(state.checked.size ? `已匯出勾選的 ${rows.length} 筆（Excel）` : `已匯出 Excel（${rows.length} 筆）`);
   }catch(e){
     console.error('xlsx export failed', e);
-    showToast('Excel 匯出失敗，請稍後再試（或改用 CSV）', true);
+    showToast('Excel 匯出失敗，請稍後再試', true);
   }
 }
 /** Reads a CSV file and auto-detects encoding: tries UTF-8 first, falls back to
@@ -1489,14 +1530,25 @@ function importCsv(file){
 
     if(errors.length){ showImportErrors('資產', errors); return; }
 
-    toInsert.forEach(rec=>{
-      db.assets.push({
-        id: uid('a'), code: buildAssetCode(rec.company, rec.category),
-        name: rec.name, categoryId: rec.category, brand: rec.brand, model: rec.model, serial: rec.serial,
-        purchaseDate: rec.purchaseDate, scrapDate: rec.scrapDate, companyId: rec.company,
-        departmentId: rec.department, projectId: rec.project, custodianId: rec.custodian,
-        locationId: rec.location, status: rec.status || '閒置', value: rec.value,
+    const toAsset = rec=>({
+      name: rec.name, categoryId: rec.category, brand: rec.brand, model: rec.model, serial: rec.serial,
+      purchaseDate: rec.purchaseDate, scrapDate: rec.scrapDate, companyId: rec.company,
+      departmentId: rec.department, projectId: rec.project, custodianId: rec.custodian,
+      locationId: rec.location, status: rec.status || '閒置', value: rec.value,
+    });
+    if(!isAdmin()){
+      // 一般使用者：交給後端逐筆檢查公司權限並發編號，只要有一筆不合格就整批不匯入
+      if(!toInsert.length){ showToast('檔案內沒有可匯入的資料', true); return; }
+      userAddAssets(toInsert.map(toAsset)).then(created=>{
+        if(!created) return;
+        state.page = 1;
+        rerenderView();
+        showToast(`已成功匯入 ${created.length} 筆資產`);
       });
+      return;
+    }
+    toInsert.forEach(rec=>{
+      db.assets.push({ id: uid('a'), code: buildAssetCode(rec.company, rec.category), ...toAsset(rec) });
     });
     state.page = 1;
     rerenderContent();
@@ -1548,15 +1600,15 @@ function printSelected(){
 let draftAsset = null; // working copy while editing
 
 function openAssetView(id){ state.detailAssetId=id; state.detailMode='view'; state.assetTab='basic'; state.view='asset-detail'; draftAsset=null; renderApp(); }
-function openAssetEdit(id){ state.detailAssetId=id; state.detailMode='edit'; state.assetTab='basic'; state.view='asset-detail'; draftAsset={...byId(db.assets,id)}; renderApp(); }
+function openAssetEdit(id){ if(!isAdmin()) return; state.detailAssetId=id; state.detailMode='edit'; state.assetTab='basic'; state.view='asset-detail'; draftAsset={...byId(db.assets,id)}; renderApp(); }
 function openAssetNew(){
   state.detailAssetId=null; state.detailMode='new'; state.assetTab='basic'; state.view='asset-detail';
   draftAsset = { id:null, code:'（儲存後自動產生）', name:'', categoryId:'', brand:'', model:'', serial:'',
-    purchaseDate:'', scrapDate:'', companyId:'c1', departmentId:'', projectId:'', custodianId:'', locationId:'', status:'閒置', value:'' };
+    purchaseDate:'', scrapDate:'', companyId:(isAdmin() ? 'c1' : (db.companies[0]?.id || '')), departmentId:'', projectId:'', custodianId:'', locationId:'', status:'閒置', value:'' };
   renderApp();
 }
 function backToList(){ state.view='asset-list'; renderApp(); }
-function switchToEditFromView(){ state.detailMode='edit'; draftAsset={...byId(db.assets,state.detailAssetId)}; rerenderContent(); }
+function switchToEditFromView(){ if(!isAdmin()) return; state.detailMode='edit'; draftAsset={...byId(db.assets,state.detailAssetId)}; rerenderContent(); }
 function cancelEdit(){
   if(state.detailMode==='new'){ backToList(); return; }
   state.detailMode='view'; draftAsset=null; rerenderContent();
@@ -1566,7 +1618,22 @@ function setAssetTab(tab){ state.assetTab = tab; rerenderContent(); }
 
 function updateDraft(key,val){ draftAsset[key]=val; }
 
-function saveAsset(){
+/** 一般使用者新增資產：交給後端驗證公司權限並發放編號，成功後才加到畫面。 */
+async function userAddAssets(list){
+  try{
+    const r = await apiCall(list.length===1 ? 'addAsset' : 'importAssets', list.length===1 ? { asset: list[0] } : { assets: list });
+    r.assets.forEach(a=>{ if(!byId(db.assets,a.id)) db.assets.push(a); });
+    return r.assets;
+  }catch(e){
+    if(e && (e.message==='denied'||e.message==='unauthorized')){ handleSessionExpired(); return null; }
+    if(e && e.message==='invalid' && e.problems){ showImportErrors('資產', e.problems.map((m,i)=>({ line:i+1, messages:[m] }))); return null; }
+    showToast(e && e.message==='forbidden' ? '沒有這個操作的權限' : '新增失敗，請稍後再試', true);
+    return null;
+  }
+}
+
+async function saveAsset(){
+  if(state.detailMode==='edit' && !isAdmin()) return;
   if(!draftAsset.name || !draftAsset.name.trim()){ showToast('請填寫資產名稱', true); setAssetTab('basic'); return; }
   if(!draftAsset.categoryId){ showToast('請選擇資產分類', true); setAssetTab('basic'); return; }
   if(!draftAsset.purchaseDate){ showToast('請填寫購買日期', true); setAssetTab('purchase'); return; }
@@ -1578,10 +1645,17 @@ function saveAsset(){
     const category = byId(db.categories, draftAsset.categoryId);
     if(!company.code){ showToast(`所屬公司「${company.name}」尚未設定「公司代碼」，請先到系統管理 > 組織架構補上`, true); setAssetTab('owner'); return; }
     if(!categoryCodeSegment(draftAsset.categoryId)){ showToast(`分類「${category.name}」或其上層分類尚未設定代碼，請先到系統管理 > 資產分類管理補上`, true); setAssetTab('basic'); return; }
+    if(!isAdmin()){
+      const created = await userAddAssets([{...draftAsset}]);
+      if(!created) return;
+      state.detailAssetId = created[0].id;
+      showToast(`資產已新增，編號 ${created[0].code}`);
+    } else {
     const newAsset = {...draftAsset, id: uid('a'), code: buildAssetCode(draftAsset.companyId, draftAsset.categoryId)};
     db.assets.push(newAsset);
     state.detailAssetId = newAsset.id;
     showToast('資產已新增');
+    }
   } else {
     const idx = db.assets.findIndex(a=>a.id===draftAsset.id);
     const original = db.assets[idx];
@@ -1611,6 +1685,7 @@ function saveAsset(){
 }
 
 function deleteAsset(id){
+  if(!isAdmin()) return;
   confirmDialog('刪除資產', '確定要刪除這筆資產嗎？此操作無法復原。', ()=>{
     db.assets = db.assets.filter(a=>a.id!==id);
     closeModal();
@@ -1641,10 +1716,10 @@ function renderAssetDetail(){
       ${mode!=='new' ? statusBadge(a.status) : ''}
     </div>
     <div class="page-actions">
-      ${mode==='view' ? `
+      ${mode==='view' ? (isAdmin() ? `
         <button class="btn btn-danger" onclick="deleteAsset('${a.id}')">${ICONS.trash}<span>刪除</span></button>
         <button class="btn btn-primary" onclick="switchToEditFromView()">${ICONS.edit}<span>修改</span></button>
-      ` : `
+      ` : '') : `
         <button class="btn" onclick="cancelEdit()">取消</button>
         <button class="btn btn-primary" onclick="saveAsset()">${ICONS.check}<span>儲存</span></button>
       `}
@@ -1686,6 +1761,11 @@ function sectionBasic(a, editable, mode){
         <div class="ro-field">${a.code}</div>
         <div class="field-hint">${mode==='new' ? '儲存後，系統會依「所屬公司」與「分類」的代碼自動組成編號' : '系統產生，唯一辨識碼，不可修改'}</div>
       </div>
+      ${mode!=='new' ? `<div class="field">
+        <label>新增者</label>
+        <div class="ro-field">${escHtml(a.createdBy||'')||'—'}</div>
+        <div class="field-hint">${a.createdAt ? escHtml(fmtDateTime(a.createdAt))+' 新增' : '較早建立的資產沒有新增者紀錄'}</div>
+      </div>` : ''}
       <div class="field">
         <label>狀態</label>
         ${editable
@@ -1987,6 +2067,132 @@ function renderSimpleCrud(cfg){
   </div>`;
 }
 
+
+/* =========================================================================
+   系統管理：帳號管理（只有系統管理員看得到；一般使用者只輸入信箱登入，沒有密碼）
+   ========================================================================= */
+let accountsData = null;      // null = 尚未載入
+let accountsCompanyFilter = '';
+
+async function loadAccounts(){
+  try{ accountsData = (await apiCall('accountsList')).accounts; }
+  catch(e){ accountsData = []; showToast('無法讀取帳號名單，請稍後再試', true); }
+  if(state.view==='accounts') rerenderView();
+}
+
+function accountErrorText(e){
+  const m = e && e.message;
+  return m==='bad_email' ? '信箱格式不正確' :
+    m==='reserved_account' ? '這個帳號是系統管理員專用，不能當一般使用者' :
+    m==='need_company' ? '請至少勾選一家公司' :
+    m==='in_use' ? '這個帳號已有新增紀錄，請改用「停用」' :
+    m==='forbidden' ? '沒有這個操作的權限' : '操作失敗，請稍後再試';
+}
+
+function fmtDateTime(iso){
+  if(!iso) return '尚未使用';
+  const d = new Date(iso);
+  if(Number.isNaN(d.getTime())) return '—';
+  const pad = n=>String(n).padStart(2,'0');
+  return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function renderAccountsPage(){
+  if(accountsData === null){
+    loadAccounts();
+    return `<div class="panel"><div class="toolbar"><div class="toolbar-left"><span class="cell-muted">讀取中…</span></div></div></div>`;
+  }
+  const rows = accountsData.filter(a=>!accountsCompanyFilter || a.companies.includes(accountsCompanyFilter));
+  return `
+  <div class="helper-note">${ICONS.info}<span>一般使用者只要輸入下方名單內的帳號（信箱）就能登入，沒有密碼；只能看自己所屬公司的資料，只能新增與匯入資產，不能修改或刪除。帳號停用後立刻無法登入，原本新增的資產與紀錄都會保留。「刪除」只限從沒新增過資產的帳號。系統管理員帳號不在這份名單，由後台設定。</span></div>
+  <div class="panel">
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <select onchange="accountsCompanyFilter=this.value;rerenderView()">
+          <option value="">全部公司</option>
+          ${db.companies.map(c=>`<option value="${c.id}" ${accountsCompanyFilter===c.id?'selected':''}>${escHtml(c.name)}</option>`).join('')}
+        </select>
+        <span class="cell-muted">共 ${rows.length} 個帳號</span>
+      </div>
+      <div class="toolbar-right"><button class="btn btn-primary" onclick="openAccountModal()">${ICONS.plus}<span>新增帳號</span></button></div>
+    </div>
+    <div class="table-wrap">
+      ${rows.length===0 ? renderEmptyState() : `
+      <table>
+        <thead><tr><th>帳號（信箱）</th><th>所屬公司</th><th>狀態</th><th>最後使用</th><th>新增資產數</th><th style="width:230px;">功能</th></tr></thead>
+        <tbody>
+          ${rows.map(a=>`
+            <tr>
+              <td class="name-cell">${escHtml(a.email)}</td>
+              <td class="cell-muted">${a.companies.map(id=>escHtml(companyName(id)||id)).join('、')||'—'}</td>
+              <td>${a.active ? '<span class="badge b-green"><span class="dot"></span>啟用</span>' : '<span class="badge b-gray"><span class="dot"></span>停用</span>'}</td>
+              <td class="cell-muted">${escHtml(fmtDateTime(a.lastUsedAt))}</td>
+              <td>${a.assetCount}</td>
+              <td>
+                <div class="row-actions" style="gap:6px;">
+                  <button class="btn" onclick="openAccountModal('${escAttr(a.email)}')">編輯公司</button>
+                  <button class="btn" onclick="toggleAccountActive('${escAttr(a.email)}')">${a.active ? '停用' : '重新啟用'}</button>
+                  ${a.assetCount===0
+                    ? `<button class="btn btn-danger" onclick="deleteAccount('${escAttr(a.email)}')">刪除</button>`
+                    : `<button class="btn" disabled title="已有新增紀錄，請改用停用">刪除</button>`}
+                </div>
+              </td>
+            </tr>`).join('')}
+        </tbody>
+      </table>`}
+    </div>
+  </div>`;
+}
+
+function openAccountModal(email){
+  const a = email ? accountsData.find(x=>x.email===email) : null;
+  const body = `
+    <div class="field"><label>帳號（信箱） <span class="req">*</span></label>
+      <input id="m-acc-email" type="email" value="${escAttr(a?.email||'')}" ${a?'disabled':''} placeholder="例如：name@example.com"></div>
+    <div class="field"><label>所屬公司（可複選） <span class="req">*</span></label>
+      ${db.companies.map(c=>`<label style="display:flex;align-items:center;justify-content:flex-start;gap:10px;margin:8px 0;font-size:14px;font-weight:500;color:var(--text);cursor:pointer;"><input type="checkbox" class="m-acc-co" style="width:18px;height:18px;flex:none;margin:0;" value="${c.id}" ${a&&a.companies.includes(c.id)?'checked':''}>${escHtml(c.name)}</label>`).join('')}
+    </div>
+    <div class="field-hint">角色固定為一般使用者：只輸入信箱就能登入，只能看所屬公司的資料，可新增與匯入資產，不能修改或刪除。</div>`;
+  openModal({
+    title: a ? '編輯所屬公司' : '新增帳號', body, saveLabel: a ? '儲存' : '新增',
+    onSave: ()=>{
+      const em = document.getElementById('m-acc-email').value.trim().toLowerCase();
+      const companies = [...document.querySelectorAll('.m-acc-co:checked')].map(x=>x.value);
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){ showToast('信箱格式不正確', true); return false; }
+      if(!companies.length){ showToast('請至少勾選一家公司', true); return false; }
+      if(!a && accountsData.some(x=>x.email===em)){ showToast('這個帳號已經存在', true); return false; }
+      (async ()=>{
+        try{
+          await apiCall('accountSave', { email: em, companies, active: a ? a.active : true });
+          closeModal(); showToast(a ? '已更新所屬公司' : '已新增帳號，立即可登入');
+          accountsData = null; rerenderView();
+        }catch(e){ showToast(accountErrorText(e), true); }
+      })();
+      return false;
+    }
+  });
+}
+
+async function toggleAccountActive(email){
+  const a = accountsData.find(x=>x.email===email);
+  if(!a) return;
+  try{
+    await apiCall('accountSave', { email, companies: a.companies, active: !a.active });
+    showToast(a.active ? '已停用，該帳號立刻無法登入' : '已重新啟用');
+    accountsData = null; rerenderView();
+  }catch(e){ showToast(accountErrorText(e), true); }
+}
+
+function deleteAccount(email){
+  confirmDialog('刪除帳號', `確定要刪除「${escHtml(email)}」嗎？只有從沒新增過資產的帳號可以刪除，刪除後無法復原。`, async ()=>{
+    try{
+      await apiCall('accountDelete', { email });
+      closeModal(); showToast('帳號已刪除');
+      accountsData = null; rerenderView();
+    }catch(e){ closeModal(); showToast(accountErrorText(e), true); }
+  });
+}
+
 const CFG_MAP = { projects:PROJECTS_CFG, locations:LOCATIONS_CFG };
 
 /* =========================================================================
@@ -2101,7 +2307,7 @@ function renderPeoplePage(){
     <div class="toolbar">
       <div class="toolbar-left"><span class="cell-muted">共 ${total} 筆資料</span></div>
       <div class="toolbar-right">
-        <button class="btn" onclick="openImportModal({title:'匯入人員', templateFn:'downloadPeopleTemplate', onFile:importPeopleCsv})">${ICONS.upload}<span>匯入</span></button>
+        <button class="btn" onclick="openImportModal({title:'匯入人員', templateFn:'downloadPeopleTemplate', onFile:importPeopleCsv})">${ICONS.download}<span>匯入</span></button>
         <button class="btn btn-primary" onclick="openPersonModal()">${ICONS.plus}<span>新增人員</span></button>
       </div>
     </div>
@@ -2406,7 +2612,7 @@ function renderCategoriesPage(){
   <div class="crud-header">
     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;">${buildCategoryBreadcrumb(parentId)}</div>
     <div style="display:flex;gap:8px;">
-      <button class="btn" onclick="openImportModal({title:'匯入分類', hint:'請先下載範本：一列填一個子分類（大分類名稱與代碼重複填寫即可），只填大分類的列代表只建立大分類。子分類編號可選填（01～99），留空則由系統自動帶入最小的空號。範本內的範例列請直接覆蓋或刪除。已存在的分類若填了不同的編號，會更新編號（匯入前會先請你確認），名稱不會被改動。任何一列有誤就整份都不會匯入。', templateFn:'downloadCategoryTemplate', onFile:importCategoryCsv})">${ICONS.upload}<span>匯入</span></button>
+      <button class="btn" onclick="openImportModal({title:'匯入分類', hint:'請先下載範本：一列填一個子分類（大分類名稱與代碼重複填寫即可），只填大分類的列代表只建立大分類。子分類編號可選填（01～99），留空則由系統自動帶入最小的空號。範本內的範例列請直接覆蓋或刪除。已存在的分類若填了不同的編號，會更新編號（匯入前會先請你確認），名稱不會被改動。任何一列有誤就整份都不會匯入。', templateFn:'downloadCategoryTemplate', onFile:importCategoryCsv})">${ICONS.download}<span>匯入</span></button>
       <button class="btn btn-primary" onclick="openCategoryModal(null,'${parentId||''}')">${ICONS.plus}<span>${parentId ? '新增子分類' : '新增分類'}</span></button>
     </div>
   </div>
@@ -2788,17 +2994,27 @@ function todayStr(){ const d=new Date(); return `${d.getFullYear()}${String(d.ge
 let saveTimer = null;
 let saveIndicatorTimer = null;
 let dataReady = false;
+let baseAssetIds = []; // 這份畫面載入（或上次存檔）時雲端有的資產 id，後端用它判斷「哪些是別人新增的」
 
+/** 只有系統管理員會整份存檔；一般使用者只能透過 addAsset / importAssets 新增資產。 */
 function persistData(){
   if(!dataReady) return; // never write until a trustworthy load has completed
+  if(!isAdmin()) return;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async ()=>{
     try{
-      await apiCall('save', { payload: JSON.stringify({ db, seq }) });
+      const r = await apiCall('save', { payload: JSON.stringify({ db, seq }), baseAssetIds });
+      // 套用後端回報：別人新增的資產、與別人撞號而被改發的新編號
+      let changed = false;
+      Object.keys(r.remap||{}).forEach(id=>{ const a = byId(db.assets,id); if(a){ a.code = r.remap[id]; changed = true; } });
+      (r.added||[]).forEach(a=>{ if(!byId(db.assets,a.id)){ db.assets.push(a); changed = true; } });
+      if(r.seq) Object.assign(seq, r.seq);
+      baseAssetIds = db.assets.map(a=>a.id);
       flashSaveIndicator('已儲存');
+      if(changed){ rerenderView(); showToast('已同步其他人新增的資產'); }
     }catch(e){
       console.error('save failed', e);
-      if(e && e.message === 'unauthorized'){ handleSessionExpired(); return; }
+      if(e && (e.message === 'unauthorized' || e.message === 'denied' || e.message === 'bad_password' || e.message === 'locked')){ handleSessionExpired(); return; }
       flashSaveIndicator('儲存失敗，變更僅保留在此分頁', true);
     }
   }, 450);
@@ -2834,17 +3050,21 @@ function showLoadError(msg){
 async function loadData(){
   try{
     const r = await apiCall('load');
+    me = { role:r.role, email:r.email, companies:r.companies||[] };
     if(r.exists && r.payload){
       const parsed = JSON.parse(r.payload);
       if(parsed.db){
         Object.keys(db).forEach(k=>{ db[k] = parsed.db[k] !== undefined ? parsed.db[k] : db[k]; });
       }
       if(parsed.seq){ Object.assign(seq, parsed.seq); }
+      baseAssetIds = db.assets.map(a=>a.id);
       dataReady = true;
       renderApp();
     } else if(r.exists === false){
       // Genuinely confirmed brand-new database — safe to seed and initialize.
+      if(!isAdmin()){ showLoadError('資料庫還沒有資料，請聯絡系統管理員。'); return; }
       seedAssets();
+      baseAssetIds = [];
       dataReady = true;
       renderApp();
     } else {
@@ -2855,7 +3075,7 @@ async function loadData(){
   }catch(e){
     console.error('load failed', e);
     dataReady = false;
-    if(e && e.message === 'unauthorized'){ handleSessionExpired(); return; }
+    if(e && (e.message === 'unauthorized' || e.message === 'denied' || e.message === 'bad_password' || e.message === 'locked')){ handleSessionExpired(); return; }
     showLoadError('無法連線到資料庫，請檢查網路連線後重新整理頁面。此狀態下不會顯示或覆蓋任何雲端資料，以策安全。');
   }
 }
@@ -2865,62 +3085,102 @@ async function loadData(){
    Firestore rules require request.auth != null, so without signing in here
    the database itself is unreadable — this isn't just a UI-level lock.
    ========================================================================= */
-const TOKEN_KEY = 'ah-token'; // 只存在目前分頁（sessionStorage）：關閉分頁後必須重新輸入密碼
+const CRED_KEY = 'ah-cred'; // 只存在目前分頁（sessionStorage）：關閉分頁後必須重新登入
 
-function getToken(){ try{ return sessionStorage.getItem(TOKEN_KEY) || ''; }catch(e){ return ''; } }
-function setToken(t){ try{ t ? sessionStorage.setItem(TOKEN_KEY, t) : sessionStorage.removeItem(TOKEN_KEY); }catch(e){} }
+function getCred(){ try{ return JSON.parse(sessionStorage.getItem(CRED_KEY) || 'null'); }catch(e){ return null; } }
+function setCred(c){ try{ c ? sessionStorage.setItem(CRED_KEY, JSON.stringify(c)) : sessionStorage.removeItem(CRED_KEY); }catch(e){} }
+
+/** 目前登入者。role: 'admin'（系統管理員）| 'user'（一般使用者）。由後端回傳，每次請求後端都會重新檢查。 */
+let me = { role:'', email:'', companies:[] };
+const isAdmin = () => me.role === 'admin';
 
 /** 呼叫後端。用 text/plain 送出，避免瀏覽器的 CORS 預檢請求（Apps Script 不支援）。 */
 async function apiCall(action, extra){
+  const cred = getCred() || {};
   const res = await fetch(API_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(Object.assign({ action, env: API_ENV, token: getToken() }, extra || {})),
+    body: JSON.stringify(Object.assign({ action, env: API_ENV, account: cred.account || '', password: cred.password || '' }, extra || {})),
   });
   const r = await res.json();
-  if(!r.ok) throw new Error(r.error || 'request_failed');
+  if(!r.ok){ const err = new Error(r.error || 'request_failed'); err.problems = r.problems; throw err; }
   return r;
 }
 
+// 回到登入畫面時，清掉上一位使用者留下的所有畫面狀態與資料，避免換帳號後殘留
+function resetSessionState(){
+  Object.keys(db).forEach(k=>{ if(Array.isArray(db[k])) db[k].length = 0; });
+  db.settings = {};
+  state.view = 'asset-list'; state.detailMode = 'view'; state.detailAssetId = null;
+  state.filtersOpen = false;
+  Object.keys(state.filters).forEach(k=>{ state.filters[k] = ''; });
+  state.checked.clear();
+  state.assetTab = 'basic'; state.categoryParentId = null; state.page = 1;
+  draftAsset = null; accountsData = null;
+}
 function showGate(){
+  resetSessionState();
   document.getElementById('auth-gate').style.display = 'flex';
   document.getElementById('app').innerHTML = '';
+  document.getElementById('auth-account').value = '';
+  document.getElementById('auth-password').value = '';
+  document.getElementById('auth-error').textContent = '';
+  if(adminLoginMode) toggleAdminLogin();
 }
 
 function handleSessionExpired(){
   dataReady = false;
-  setToken('');
+  setCred(null);
+  me = { role:'', email:'', companies:[] };
   showGate();
-  document.getElementById('auth-error').textContent = '登入已逾時，請重新輸入密碼';
+  document.getElementById('auth-error').textContent = '帳號已停用或登入已失效，請重新登入';
+}
+
+let adminLoginMode = false;
+function toggleAdminLogin(){
+  adminLoginMode = !adminLoginMode;
+  document.getElementById('auth-password').style.display = adminLoginMode ? '' : 'none';
+  document.getElementById('auth-password').value = '';
+  document.getElementById('auth-hint').textContent = adminLoginMode ? '系統管理員請輸入帳號與密碼' : '請輸入您的帳號（信箱）登入';
+  document.getElementById('auth-account').placeholder = adminLoginMode ? '管理員帳號' : '帳號（信箱）';
+  document.getElementById('auth-switch').textContent = adminLoginMode ? '返回一般登入' : '系統管理員登入';
+  document.getElementById('auth-error').textContent = '';
 }
 
 async function submitPassword(){
+  const acct = document.getElementById('auth-account');
   const input = document.getElementById('auth-password');
   const errEl = document.getElementById('auth-error');
   errEl.textContent = '';
-  if(!input.value){ errEl.textContent = '請輸入密碼'; return; }
+  const account = acct.value.trim();
+  if(!account){ errEl.textContent = adminLoginMode ? '請輸入管理員帳號' : '請輸入帳號（信箱）'; return; }
+  if(adminLoginMode && !input.value){ errEl.textContent = '請輸入密碼'; return; }
+  setCred({ account, password: adminLoginMode ? input.value : '' });
   try{
-    const r = await apiCall('login', { password: input.value });
+    const r = await apiCall('login');
+    me = { role:r.role, email:r.email, companies:r.companies||[] };
     input.value = '';
-    setToken(r.token);
     document.getElementById('auth-gate').style.display = 'none';
     loadData();
   }catch(e){
+    setCred(null);
     errEl.textContent =
       e.message === 'locked' ? '錯誤次數過多，請 10 分鐘後再試' :
       e.message === 'bad_password' ? '密碼錯誤，請再試一次' :
+      e.message === 'denied' ? '帳號無法登入，請聯絡系統管理員' :
       '無法連線到後端，請稍後再試';
   }
 }
 
 function logout(){
-  setToken('');
+  setCred(null);
+  me = { role:'', email:'', companies:[] };
   dataReady = false;
   showGate();
 }
 
-// 開啟頁面：本分頁已有憑證就直接載入（憑證過期會自動回到登入畫面），否則顯示登入畫面
-if(getToken()){
+// 開啟頁面：本分頁已登入過就直接載入（帳號被停用或密碼失效會自動回到登入畫面），否則顯示登入畫面
+if(getCred()){
   document.getElementById('auth-gate').style.display = 'none';
   loadData();
 } else {
