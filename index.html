@@ -231,6 +231,12 @@
     width:16px;height:16px;accent-color:#D9650A;cursor:pointer;
   }
   .row-actions{display:flex;gap:4px;}
+  /* 可點進去的名稱：深灰色 + 後面的箭頭，表示可以點進去（有箭頭就不用底線）；麵包屑沒有箭頭，所以保留底線 */
+  .drill-link{display:inline-flex;align-items:center;gap:4px;cursor:pointer;font-weight:700;color:#1F2937;border-radius:6px;padding:2px 6px;margin-left:-6px;}
+  .drill-link:hover{background:#FFEBDA;}
+  .drill-link svg{width:14px;height:14px;flex-shrink:0;color:#4B5563;}
+  .drill-crumb{cursor:pointer;font-weight:700;color:#4B5563;text-decoration:underline;text-underline-offset:3px;}
+  .drill-crumb:hover{color:#111827;}
 
   .badge{
     display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;
@@ -2626,7 +2632,7 @@ function renderCategoriesPage(){
             const childCount = db.categories.filter(x=>x.parentId===c.id).length;
             return `
             <tr>
-              <td><span class="name-cell" style="cursor:pointer;color:var(--accent);" onclick="enterCategory('${c.id}')">${escHtml(c.name)}</span></td>
+              <td><span class="drill-link" title="${childCount ? '點擊查看子分類' : '點擊新增子分類'}" onclick="enterCategory('${c.id}')">${escHtml(c.name)}${childCount ? ICONS.chev : ''}</span></td>
               <td class="code-cell">${c.code||'—'}</td>
               <td class="cell-muted">${childCount ? `${childCount} 項` : '—'}</td>
               <td>
@@ -2650,10 +2656,10 @@ function buildCategoryBreadcrumb(parentId){
   const chain = [];
   let cur = parentId ? byId(db.categories, parentId) : null;
   while(cur){ chain.unshift(cur); cur = cur.parentId ? byId(db.categories, cur.parentId) : null; }
-  let html = `<span style="cursor:pointer;font-weight:700;${!parentId?'color:var(--text);':'color:var(--accent);'}" onclick="enterCategory(null)">全部分類</span>`;
+  let html = `<span class="${!parentId?'':'drill-crumb'}" style="${!parentId?'cursor:default;font-weight:700;color:var(--text);':''}" onclick="enterCategory(null)">全部分類</span>`;
   chain.forEach((c,i)=>{
     const isLast = i===chain.length-1;
-    html += `<span class="cell-muted">/</span><span style="cursor:pointer;font-weight:700;${isLast?'color:var(--text);':'color:var(--accent);'}" onclick="enterCategory('${c.id}')">${escHtml(c.name)}</span>`;
+    html += `<span class="cell-muted">/</span><span class="${isLast?'':'drill-crumb'}" style="${isLast?'cursor:default;font-weight:700;color:var(--text);':''}" onclick="enterCategory('${c.id}')">${escHtml(c.name)}</span>`;
   });
   return html;
 }
