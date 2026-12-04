@@ -217,7 +217,7 @@
   .table-wrap{overflow-x:auto;}
   table{width:100%;border-collapse:collapse;min-width:900px;}
   thead th{
-    text-align:left;font-size:11.5px;color:#374151;font-weight:700;
+    text-align:center;font-size:11.5px;color:#374151;font-weight:700;
     text-transform:uppercase;letter-spacing:.4px;padding:11px 14px;
     border-top:1px solid var(--border);border-bottom:1px solid var(--border);background:#FFFBF7;
     white-space:nowrap;
@@ -226,6 +226,10 @@
   tbody tr:hover{background:#FFF8F1;}
   .code-cell{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:#111827;font-weight:700;}
   .name-cell{font-weight:600;}
+  /* 表格對齊：表頭與內容置中；名稱、長文字欄位靠左（由 alignTables() 標記 al-left） */
+  .table-wrap tbody td{text-align:center;}
+  .table-wrap .row-actions{justify-content:center;}
+  .table-wrap th.al-left, .table-wrap td.al-left{text-align:left;}
   .cell-muted{color:#4B5563;}
   input[type=checkbox]{
     width:16px;height:16px;accent-color:#D9650A;cursor:pointer;
@@ -498,6 +502,7 @@ const ICONS = {
   upload: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>`,
   printer: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>`,
   search: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>`,
+  copy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
   eye: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`,
   edit: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 013 3L12 15l-4 1 1-4z"/></svg>`,
   trash: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6h14z"/></svg>`,
@@ -889,7 +894,28 @@ function renderContent(){
 }
 
 function afterRender(){
-  // no-op for now — kept as a hook point for any future post-render wiring
+  alignTables();
+}
+/** 表格對齊：含「名稱」的欄位、以及內容偏長的欄位（備註、原因等）靠左，其餘置中。 */
+function alignTables(){
+  document.querySelectorAll('.table-wrap table').forEach(tb=>{
+    const rows = [...tb.tBodies[0]?.rows || []].filter(r=>r.cells.length>1).slice(0,12);
+    if(!rows.length) return;
+    const n = rows[0].cells.length;
+    for(let i=0;i<n;i++){
+      let hasName = false, len = 0, cnt = 0;
+      rows.forEach(r=>{
+        const c = r.cells[i]; if(!c) return;
+        if(c.querySelector('.name-cell') || c.classList.contains('name-cell')) hasName = true;
+        len += (c.textContent||'').trim().length; cnt++;
+      });
+      if(hasName || (cnt && len/cnt > 20)){
+        tb.querySelectorAll('thead tr').forEach(r=>r.cells[i]?.classList.add('al-left'));
+        rows.forEach(r=>r.cells[i]?.classList.add('al-left'));
+        [...tb.tBodies[0].rows].forEach(r=>r.cells[i]?.classList.add('al-left'));
+      }
+    }
+  });
 }
 
 /* =========================================================================
@@ -1101,6 +1127,7 @@ function renderAssetList(){
               <td>
                 <div class="row-actions">
                   <button class="icon-btn" title="查看" onclick="openAssetView('${a.id}')">${ICONS.eye}</button>
+                  <button class="icon-btn" title="複製成新資產" onclick="openAssetCopy('${a.id}')">${ICONS.copy}</button>
                   ${isAdmin() ? `<button class="icon-btn" title="修改" onclick="openAssetEdit('${a.id}')">${ICONS.edit}</button>` : ''}
                 </div>
               </td>
@@ -1622,6 +1649,19 @@ function openAssetNew(){
   draftAsset = { id:null, code:'（儲存後自動產生）', name:'', categoryId:'', brand:'', model:'', serial:'',
     purchaseDate:'', scrapDate:'', companyId:(isAdmin() ? 'c1' : (db.companies[0]?.id || '')), departmentId:'', projectId:'', custodianId:'', locationId:'', status:'閒置', value:'' };
   renderApp();
+}
+/** 複製資產：把這筆資產的內容原樣帶進「新增資產」頁，編號在儲存時重新產生；按儲存才會真的新增。 */
+function openAssetCopy(id){
+  const src = byId(db.assets, id);
+  if(!src) return;
+  state.detailAssetId = null; state.detailMode = 'new'; state.assetTab = 'basic'; state.view = 'asset-detail';
+  draftAsset = JSON.parse(JSON.stringify(src));
+  draftAsset.id = null;
+  draftAsset.code = '（儲存後自動產生）';
+  draftAsset.serial = '';   // 序號每台設備不同，複製時清空
+  delete draftAsset.createdBy; delete draftAsset.createdAt;
+  renderApp();
+  showToast(`已複製「${src.name||src.code}」（序號已清空），確認內容後按儲存即新增`);
 }
 function backToList(){ state.view='asset-list'; renderApp(); }
 function switchToEditFromView(){ if(!isAdmin()) return; state.detailMode='edit'; draftAsset={...byId(db.assets,state.detailAssetId)}; rerenderContent(); }
