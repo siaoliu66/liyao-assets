@@ -1425,7 +1425,7 @@ const ASSET_IMPORT_COLUMNS = [
   { key:'brand',       label:'品牌',       required:false },
   { key:'model',       label:'型號',       required:false },
   { key:'serial',      label:'序號',       required:false },
-  { key:'purchaseDate',label:'購買日期(2026-01-15 或 2026/1/15)', required:true,  date:true },
+  { key:'purchaseDate',label:'購買日期(2026-01-15 或 2026/1/15)', required:false, date:true },
   { key:'scrapDate',   label:'報廢日期(2026-01-15 或 2026/1/15)', required:false, date:true },
   { key:'company',     label:'所屬公司',   required:true,  ref:()=>db.companies, refLabel:c=>c.name },
   { key:'department',  label:'部門',       required:false, ref:()=>db.departments, refLabel:d=>d.name },
@@ -1692,7 +1692,6 @@ async function saveAsset(){
   if(state.detailMode==='edit' && !isAdmin()) return;
   if(!draftAsset.name || !draftAsset.name.trim()){ showToast('請填寫資產名稱', true); setAssetTab('basic'); return; }
   if(!draftAsset.categoryId){ showToast('請選擇資產分類', true); setAssetTab('basic'); return; }
-  if(!draftAsset.purchaseDate){ showToast('請填寫購買日期', true); setAssetTab('purchase'); return; }
   if(!draftAsset.companyId){ showToast('請選擇所屬公司', true); setAssetTab('owner'); return; }
   if(!draftAsset.custodianId){ showToast('請選擇保管人', true); setAssetTab('owner'); return; }
 
@@ -1876,7 +1875,7 @@ function sectionPurchase(a, editable){
     <div class="sub">資產的購買與報廢日期、財產價值</div>
     <div class="form-grid">
       <div class="field">
-        <label>購買日期 <span class="req">*</span></label>
+        <label>購買日期</label>
         ${editable ? `<input type="date" value="${a.purchaseDate||''}" onchange="updateDraft('purchaseDate',this.value)">` : fieldView(a.purchaseDate)}
       </div>
       <div class="field">
